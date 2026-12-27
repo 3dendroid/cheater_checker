@@ -42,7 +42,7 @@ test('collects Steam and Faceit data', async () => {
     steam: { name: 'Rabscuttle', avatar: 'https://avatars.steamstatic.com/a.jpg',
       url: 'https://steamcommunity.com/id/GabeLoganNewell/', private: false, created: 1063407589000,
       hours: 86, hours2w: 10, vacBans: 1, gameBans: 0, daysSinceLastBan: 40 },
-    faceit: { nickname: 'gabe', url: 'https://www.faceit.com/ru/players/gabe', created: Date.UTC(2026, 10, 1),
+    faceit: { nickname: 'gabe', url: 'https://www.faceit.com/en/players/gabe', created: Date.UTC(2026, 10, 1),
       level: 10, elo: 2300, matches: 60, kd: 1.9, hs: 68, winrate: 74,
       bans: [{ reason: 'smurfing', start: Date.UTC(2026, 11, 1) }] },
     errors: [],
@@ -78,13 +78,13 @@ test('Faceit account without stats keeps the level', async () => {
 test('Faceit failure keeps Steam data', async () => {
   const { data } = await call(ID, { ...replies(), '/players?': 503 });
   assert.equal(data.steam.name, 'Rabscuttle');
-  assert.deepEqual(data.errors, ['Faceit: ошибка 503']);
+  assert.deepEqual(data.errors, ['Faceit: error 503']);
 });
 test('Steam failure keeps Faceit data', async () => {
   const { data } = await call(ID, { ...replies(), GetPlayerSummaries: 403 });
   assert.equal(data.steam, null);
   assert.equal(data.faceit.nickname, 'gabe');
-  assert.deepEqual(data.errors, ['Steam: ключ не подошёл']);
+  assert.deepEqual(data.errors, ['Steam: key rejected']);
 });
 test('rejects bad ids and other sites without calling the APIs', async () => {
   for (const [id, origin, status] of [['a b&key=1', ORIGIN, 400], ['', ORIGIN, 400], [ID, 'https://evil.example', 403], [ID, null, 403]]) {

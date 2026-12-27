@@ -37,7 +37,7 @@ test('Faceit ban for cheating counts, for toxicity does not', () => {
 });
 test('hidden Steam data gives no Steam points', () => {
   const { reasons } = assess(player({ created: null, hours: null }, strong), NOW);
-  assert.ok(reasons.every((r) => !/Steam|час/.test(r.text)), JSON.stringify(reasons));
+  assert.ok(reasons.every((r) => !/Steam|hour/.test(r.text)), JSON.stringify(reasons));
 });
 test('hidden Steam data with ordinary play is unknown', () =>
   assert.equal(verdict({ created: null, hours: null }), 'unknown'));

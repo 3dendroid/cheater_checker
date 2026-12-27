@@ -19,15 +19,15 @@ async function getJson(site, url, headers = {}) {
   try {
     response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
   } catch {
-    throw new ApiError(`${site}: нет связи`);
+    throw new ApiError(`${site}: no connection`);
   }
-  if (response.status === 401 || response.status === 403) throw new ApiError(`${site}: ключ не подошёл`, response.status);
-  if (response.status === 429) throw new ApiError(`${site}: слишком много запросов`, 429);
-  if (!response.ok) throw new ApiError(`${site}: ошибка ${response.status}`, response.status);
+  if (response.status === 401 || response.status === 403) throw new ApiError(`${site}: key rejected`, response.status);
+  if (response.status === 429) throw new ApiError(`${site}: too many requests`, 429);
+  if (!response.ok) throw new ApiError(`${site}: error ${response.status}`, response.status);
   try {
     return await response.json();
   } catch {
-    throw new ApiError(`${site}: непонятный ответ`);
+    throw new ApiError(`${site}: unexpected response`);
   }
 }
 
@@ -79,7 +79,7 @@ async function faceitData(env, steamid) {
   const lifetime = stats.lifetime ?? {};
   return {
     nickname: player.nickname,
-    url: player.faceit_url.replace('{lang}', 'ru'),
+    url: player.faceit_url.replace('{lang}', 'en'),
     created: Date.parse(player.activated_at) || null,
     level: player.games?.cs2?.skill_level ?? null,
     elo: player.games?.cs2?.faceit_elo ?? null,
@@ -106,24 +106,24 @@ async function lookUp(env, id) {
     faceit: fromFaceit.value ?? null,
     errors: [[fromSteam, 'Steam'], [fromFaceit, 'Faceit']]
       .filter(([result]) => result.status === 'rejected')
-      .map(([result, site]) => (result.reason instanceof ApiError ? result.reason.message : `${site}: непонятный ответ`)),
+      .map(([result, site]) => (result.reason instanceof ApiError ? result.reason.message : `${site}: unexpected response`)),
   };
 }
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
-    if (!ORIGINS.includes(origin)) return Response.json({ error: 'Доступ только со страницы проверки' }, { status: 403 });
+    if (!ORIGINS.includes(origin)) return Response.json({ error: 'Only the check page can use this' }, { status: 403 });
     const reply = (body, status = 200) =>
       Response.json(body, { status, headers: { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } });
 
     const id = new URL(request.url).searchParams.get('id') ?? '';
-    if (!/^[\w-]{2,32}$/.test(id)) return reply({ error: 'Это не похоже на SteamID' }, 400);
+    if (!/^[\w-]{2,32}$/.test(id)) return reply({ error: 'This is not a SteamID' }, 400);
     try {
       const player = await lookUp(env, id);
-      return player ? reply(player) : reply({ error: 'Игрок не найден в Steam' }, 404);
+      return player ? reply(player) : reply({ error: 'Player not found on Steam' }, 404);
     } catch (error) {
-      return reply({ error: error instanceof ApiError ? error.message : 'Внутренняя ошибка' }, 502);
+      return reply({ error: error instanceof ApiError ? error.message : 'Internal error' }, 502);
     }
   },
 };

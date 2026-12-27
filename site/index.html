@@ -1,27 +1,27 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Проверка игрока CS2</title>
+  <title>CS2 player check</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <main>
-    <h1>Проверка игрока CS2</h1>
+    <h1>CS2 player check</h1>
     <form id="form">
-      <label for="player">SteamID или ссылка на профиль Steam</label>
+      <label for="player">SteamID or Steam profile link</label>
       <div class="row">
         <input id="player" name="player" autocomplete="off" spellcheck="false" autofocus>
-        <button type="submit">Проверить</button>
+        <button type="submit">Check</button>
       </div>
-      <p class="hint">Вставь скопированное (Ctrl+V), и проверка начнётся сама.</p>
+      <p class="hint">Paste it (Ctrl+V) and the check starts by itself.</p>
     </form>
     <p id="status" role="status"></p>
-    <section id="result" aria-label="Результат" hidden></section>
+    <section id="result" aria-label="Result" hidden></section>
   </main>
-  <footer>Оценка примерная и не доказывает читы: сильный новый аккаунт может быть вторым аккаунтом опытного игрока.</footer>
+  <footer>The score is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.</footer>
 </body>
 </html>

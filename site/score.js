@@ -19,27 +19,27 @@ export function assess({ steam, faceit }, now = Date.now()) {
     && (atLeast(stats.kd, 1.5) || (atLeast(stats.kd, 1.3) && atLeast(stats.winrate, 60)) || atLeast(stats.elo, 2001));
 
   if (steam?.vacBans || steam?.gameBans) {
-    if (steam.daysSinceLastBan < 3 * YEAR) add(30, 'Бан VAC или игровой бан за последние 3 года');
-    else add(15, 'Старый бан VAC или игровой бан');
+    if (steam.daysSinceLastBan < 3 * YEAR) add(30, 'VAC or game ban in the last 3 years');
+    else add(15, 'Old VAC or game ban');
   }
-  if (faceit?.bans.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Бан на Faceit за читы или смурфинг');
+  if (faceit?.bans.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
   const seriousBan = reasons.some((reason) => reason.points >= 30);
 
-  if (under(age, 90)) add(5, 'Аккаунту Steam меньше 3 месяцев');
-  if (strong && under(age, 90)) add(25, 'Сильная игра на совсем новом аккаунте Steam');
-  else if (strong && under(age, YEAR)) add(15, 'Сильная игра, а аккаунту Steam меньше года');
-  if (strong && under(daysSince(faceit.created, now), 90)) add(10, 'Сильная игра на новом аккаунте Faceit');
-  if (stats?.level >= 8 && under(hours, 200)) add(20, 'Высокий уровень Faceit, а в CS2 меньше 200 часов');
-  else if (stats?.level >= 8 && under(hours, 500)) add(10, 'Высокий уровень Faceit, а в CS2 меньше 500 часов');
-  if (atLeast(stats?.kd ?? null, 1.8)) add(10, 'K/D намного выше обычного');
-  else if (atLeast(stats?.kd ?? null, 1.5)) add(5, 'K/D выше обычного');
-  if (atLeast(stats?.winrate ?? null, 65)) add(5, 'Очень высокий винрейт');
-  if (atLeast(stats?.hs ?? null, 65)) add(5, 'Очень высокий процент хедшотов');
+  if (under(age, 90)) add(5, 'Steam account is under 3 months old');
+  if (strong && under(age, 90)) add(25, 'Strong play on a brand new Steam account');
+  else if (strong && under(age, YEAR)) add(15, 'Strong play on a Steam account under a year old');
+  if (strong && under(daysSince(faceit.created, now), 90)) add(10, 'Strong play on a new Faceit account');
+  if (stats?.level >= 8 && under(hours, 200)) add(20, 'High Faceit level with under 200 hours in CS2');
+  else if (stats?.level >= 8 && under(hours, 500)) add(10, 'High Faceit level with under 500 hours in CS2');
+  if (atLeast(stats?.kd ?? null, 1.8)) add(10, 'K/D far above average');
+  else if (atLeast(stats?.kd ?? null, 1.5)) add(5, 'K/D above average');
+  if (atLeast(stats?.winrate ?? null, 65)) add(5, 'Very high win rate');
+  if (atLeast(stats?.hs ?? null, 65)) add(5, 'Very high headshot percentage');
 
   let trusted = false;
   if (!seriousBan) {
-    if (atLeast(age, 5 * YEAR)) add(-15, 'Аккаунту Steam больше 5 лет');
-    if (atLeast(hours, 2000)) add(-20, 'Больше 2000 часов в CS2');
+    if (atLeast(age, 5 * YEAR)) add(-15, 'Steam account is over 5 years old');
+    if (atLeast(hours, 2000)) add(-20, 'Over 2,000 hours in CS2');
     trusted = reasons.some((reason) => reason.points < 0);
   }
 

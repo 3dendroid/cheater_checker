@@ -3,7 +3,7 @@
 **Why:** new accounts that play suspiciously well keep turning up in CS2 matches. During a match
 Denis wants to copy a SteamID, paste it into a web page and see at once whether the player looks suspicious.
 
-**Goals:** Steam age, hours and bans, the Faceit profile and its stats, and a verdict with its reasons, in Russian.
+**Goals:** Steam age, hours and bans, the Faceit profile and its stats, and a verdict with its reasons, in English.
 
 **Non-goals:** proving that someone cheats (a strong new account may be a smurf), history, accounts, demo analysis.
 
@@ -21,12 +21,12 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 
 ## Rules
 
-- Score 0-100: under 30 "не подозрительный", 30-59 "есть вопросы", 60 and more "подозрительный".
+- Score 0-100: under 30 "Not suspicious", 30-59 "Questionable", 60 and more "Suspicious".
 - Combinations give the points. A new account or a good K/D alone gives almost none.
 - Faceit stats count from 20 matches.
 - An old account and many hours lower the score, but never after a recent VAC or game ban or a cheating or smurfing
-  ban on Faceit. Those give at least "есть вопросы".
-- Hidden data is shown as "скрыто" and gives no points. Too little data gives "недостаточно данных".
+  ban on Faceit. Those give at least "Questionable".
+- Hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
 - If Steam or Faceit fails, the rest is still shown with a note.
 
 The thresholds are the builder's estimates, not measured on real cheaters. They are all in `score.js`.

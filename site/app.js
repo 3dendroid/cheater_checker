@@ -3,12 +3,12 @@ import { parsePlayer } from './parse.js';
 import { assess } from './score.js';
 
 const VERDICTS = {
-  ok: 'Не подозрительный',
-  warn: 'Есть вопросы',
-  bad: 'Подозрительный',
-  unknown: 'Недостаточно данных',
+  ok: 'Not suspicious',
+  warn: 'Questionable',
+  bad: 'Suspicious',
+  unknown: 'Not enough data',
 };
-const HIDDEN = 'скрыто';
+const HIDDEN = 'hidden';
 const DAY = 24 * 60 * 60 * 1000;
 
 const input = document.querySelector('#player');
@@ -23,28 +23,27 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function plural(count, one, few, many) {
-  const form = new Intl.PluralRules('ru').select(count);
-  return `${count.toLocaleString('ru')} ${form === 'one' ? one : form === 'few' ? few : many}`;
+function plural(count, unit) {
+  return `${count.toLocaleString('en')} ${unit}${count === 1 ? '' : 's'}`;
 }
 
 function age(time) {
   const days = Math.floor((Date.now() - time) / DAY);
-  if (days < 60) return plural(days, 'день', 'дня', 'дней');
-  if (days < 730) return plural(Math.floor(days / 30.44), 'месяц', 'месяца', 'месяцев');
-  return plural(Math.floor(days / 365.25), 'год', 'года', 'лет');
+  if (days < 60) return plural(days, 'day');
+  if (days < 730) return plural(Math.floor(days / 30.44), 'month');
+  return plural(Math.floor(days / 365.25), 'year');
 }
 
-const created = (time) => (time ? `${new Date(time).toLocaleDateString('ru')} (${age(time)})` : HIDDEN);
-const shown = (value, unit = '') => (value === null ? 'нет данных' : `${value.toLocaleString('ru')}${unit}`);
+const created = (time) => (time ? `${new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' })} (${age(time)})` : HIDDEN);
+const shown = (value, unit = '') => (value === null ? 'no data' : `${value.toLocaleString('en')}${unit}`);
 
 function steamBans({ vacBans, gameBans, daysSinceLastBan }) {
-  if (!vacBans && !gameBans) return 'нет';
-  return `VAC: ${vacBans}, игровых: ${gameBans}, последний ${plural(daysSinceLastBan, 'день', 'дня', 'дней')} назад`;
+  if (!vacBans && !gameBans) return 'none';
+  return `VAC: ${vacBans}, game: ${gameBans}, last one ${plural(daysSinceLastBan, 'day')} ago`;
 }
 
 function card(title, url, rows) {
-  const link = url?.startsWith('https://') ? [el('a', { href: url, target: '_blank', rel: 'noopener' }, 'Открыть профиль')] : [];
+  const link = url?.startsWith('https://') ? [el('a', { href: url, target: '_blank', rel: 'noopener' }, 'Open profile')] : [];
   const list = el('dl');
   for (const [name, value] of rows) list.append(el('div', {}, el('dt', {}, name), el('dd', {}, value)));
   return el('article', {}, el('header', {}, el('h3', {}, title), ...link), list);
@@ -52,24 +51,24 @@ function card(title, url, rows) {
 
 function steamCard(steam, steamid) {
   return card('Steam', steam.url ?? `https://steamcommunity.com/profiles/${steamid}`, [
-    ['Профиль', steam.private ? 'закрытый' : 'открытый'],
-    ['Создан', created(steam.created)],
-    ['Часов в CS2', steam.hours === null ? HIDDEN : steam.hours.toLocaleString('ru')],
-    ...(steam.hours2w === null ? [] : [['За 2 недели', `${steam.hours2w} ч`]]),
-    ['Баны', steamBans(steam)],
+    ['Profile', steam.private ? 'private' : 'public'],
+    ['Created', created(steam.created)],
+    ['Hours in CS2', steam.hours === null ? HIDDEN : steam.hours.toLocaleString('en')],
+    ...(steam.hours2w === null ? [] : [['Last 2 weeks', `${steam.hours2w} h`]]),
+    ['Bans', steamBans(steam)],
   ]);
 }
 
 function faceitCard(faceit) {
   return card(`Faceit: ${faceit.nickname}`, faceit.url, [
-    ['Уровень', shown(faceit.level)],
+    ['Level', shown(faceit.level)],
     ['ELO', shown(faceit.elo)],
-    ['Создан', created(faceit.created)],
-    ['Матчей', shown(faceit.matches)],
+    ['Created', created(faceit.created)],
+    ['Matches', shown(faceit.matches)],
     ['K/D', shown(faceit.kd)],
-    ['Хедшоты', shown(faceit.hs, '%')],
-    ['Винрейт', shown(faceit.winrate, '%')],
-    ['Баны', faceit.bans.map((ban) => ban.reason || 'без причины').join(', ') || 'нет'],
+    ['Headshots', shown(faceit.hs, '%')],
+    ['Win rate', shown(faceit.winrate, '%')],
+    ['Bans', faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'none'],
   ]);
 }
 
@@ -94,9 +93,9 @@ function render(player) {
 
   const notes = errors.map((text) => el('p', { className: 'note' }, text));
   if (!faceit && !errors.some((text) => text.startsWith('Faceit'))) {
-    notes.push(el('p', { className: 'note' }, 'Аккаунт Faceit с CS2 не найден.'));
+    notes.push(el('p', { className: 'note' }, 'No Faceit account with CS2 found.'));
   }
-  result.replaceChildren(head, ...(reasons.length ? [el('h3', {}, 'Почему'), why] : []), cards, ...notes);
+  result.replaceChildren(head, ...(reasons.length ? [el('h3', {}, 'Why'), why] : []), cards, ...notes);
   result.hidden = false;
 }
 
@@ -105,14 +104,14 @@ async function check() {
   result.hidden = true;
   const id = parsePlayer(input.value);
   if (!id) {
-    status.textContent = 'Не узнаю SteamID. Подойдёт номер, STEAM_1:…, [U:1:…] или ссылка на профиль.';
+    status.textContent = 'This is not a SteamID. Use the number, STEAM_1:…, [U:1:…] or a profile link.';
     return;
   }
   if (!WORKER_URL) {
-    status.textContent = 'Не указан адрес сервера в config.js.';
+    status.textContent = 'The server address is missing in config.js.';
     return;
   }
-  status.textContent = 'Проверяю…';
+  status.textContent = 'Checking…';
   try {
     const response = await fetch(`${WORKER_URL}?id=${encodeURIComponent(id)}`);
     const data = await response.json();
@@ -120,7 +119,7 @@ async function check() {
     status.textContent = data.error ?? '';
     if (!data.error) render(data);
   } catch {
-    if (request === latest) status.textContent = 'Сервер проверки не отвечает.';
+    if (request === latest) status.textContent = 'The check server is not responding.';
   }
 }
 
