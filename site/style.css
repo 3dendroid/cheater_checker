@@ -86,7 +86,7 @@ h4 { color: var(--muted); }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
 th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
-th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+th, td { padding: 8px 7px; text-align: left; border-bottom: 1px solid var(--line); }
 td a { color: var(--text); font-weight: 700; }
 .win { --tone: #2fdc5a; }
 .loss { --tone: #ff5b55; }
