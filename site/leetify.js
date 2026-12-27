@@ -1,4 +1,4 @@
-import { date, el, mapImage, mapName, note, panel, tile } from './ui.js';
+import { date, el, mapImage, mapName, note, panel, ring, tile } from './ui.js';
 
 // Leetify's own names. Its rules ask to keep them, not to rescale the values and to credit the source.
 const RATINGS = { aim: 'Aim', positioning: 'Positioning', utility: 'Utility' }; // 0 to 100
@@ -64,8 +64,8 @@ export function leetifyPanels(profile, steamid) {
     overview.push(tile('Matches', short(profile.total_matches),
       { note: profile.first_match_date ? `Since ${date(profile.first_match_date)}` : '' }));
   }
-  if (has(profile.winrate)) overview.push(tile('Win rate', `${short(profile.winrate * 100)}%`, { note: 'Recent matches' }));
-  for (const [key, name] of Object.entries(RATINGS)) if (has(rating[key])) overview.push(tile(name, short(rating[key]), { note: 'Out of 100' }));
+  if (has(profile.winrate)) overview.push(tile('Win rate', `${short(profile.winrate * 100)}%`, { note: 'Recent matches', circle: ring(profile.winrate * 100) }));
+  for (const [key, name] of Object.entries(RATINGS)) if (has(rating[key])) overview.push(tile(name, short(rating[key]), { note: 'Out of 100', circle: ring(rating[key]) }));
   for (const [key, name] of Object.entries(SIGNED_RATINGS)) if (has(rating[key])) overview.push(tile(name, signed(rating[key]), { note: '0 is average' }));
 
   const groups = Object.entries(STATS).map(([group, names]) => [group, Object.entries(names)

@@ -66,11 +66,16 @@ aside nav .faceit { background: var(--accent); border-color: var(--accent); colo
 .note.bad { color: var(--tone); font-weight: 700; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tile { padding: 11px 12px; background: var(--tile); border: 1px solid var(--line); border-radius: 4px; min-width: 0; }
+.ring { --size: 42px; --fill: var(--accent); float: right; display: grid; place-items: center; width: var(--size); height: var(--size);
+  margin-left: 8px; border-radius: 50%; font-size: 11px; font-weight: 700;
+  background: radial-gradient(closest-side, var(--tile) 76%, transparent 78%), conic-gradient(var(--fill) var(--part), #ffffff1f 0); }
+.tile.ok .ring, .tile.warn .ring, .tile.bad .ring { --fill: var(--tone); }
+td .ring { --size: 20px; float: none; display: inline-grid; margin: 0 8px 0 0; vertical-align: middle; }
 .tile.ok, .tile.warn, .tile.bad { background: color-mix(in srgb, var(--tone) 6%, var(--tile)); }
 .tile.warn, .tile.bad { border-left: 2px solid var(--tone); }
 h4 { color: var(--muted); }
 .value { font-size: 26px; font-weight: 800; line-height: 1.35; }
-.under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; min-height: 22px;
+.under { clear: both; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; min-height: 22px;
   color: var(--muted); font-size: 12px; }
 .under b { padding: 2px 6px; border-radius: 2px; font-size: 11px; text-transform: uppercase; color: var(--tone);
   background: color-mix(in srgb, var(--tone) 15%, transparent); }

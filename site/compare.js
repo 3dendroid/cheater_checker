@@ -1,5 +1,5 @@
 import { credit } from './leetify.js';
-import { el, note, panel, tile } from './ui.js';
+import { el, note, panel, ring, tile } from './ui.js';
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const plain = (digits) => (value) => value.toFixed(digits);
@@ -62,17 +62,17 @@ export function compareView({ lobby }, steamid) {
   })]).filter(([, stats]) => stats.length);
   if (!groups.length) return [note('Leetify has no details of the recent matches of this player.'), credit(steamid)];
 
-  const against = ({ others, write }) => `Others ${write(others)}`;
-  const beats = ({ beaten }) => `Better than ${Math.round(beaten * 100)}%`;
+  const beats = ({ beaten }) => `${Math.round(beaten * 100)}%`;
   const top = groups.flatMap(([, stats]) => stats).sort((a, b) => b.beaten - a.beaten).slice(0, 3);
   const heading = (name) => el('th', { scope: 'col' }, name);
   const table = ([group, stats]) => el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, 'Leetify'), el('h3', {}, group),
     el('div', { className: 'scroll' }, el('table', { className: 'compare' },
       el('thead', {}, el('tr', {}, ...['Stat', 'Player', 'Others', 'Better than'].map(heading))),
       el('tbody', {}, ...stats.map(({ name, own, others, beaten, write }) => el('tr', {},
-        el('td', {}, name), el('td', {}, el('b', {}, write(own))), el('td', {}, write(others)), el('td', {}, `${Math.round(beaten * 100)}%`)))))));
+        el('td', {}, name), el('td', {}, el('b', {}, write(own))), el('td', {}, write(others)), el('td', {}, ring(beaten * 100), beats({ beaten }))))))));
   return [
-    panel('Leetify', 'Top stats', ...top.map((stat) => tile(stat.name, stat.write(stat.own), { note: `${against(stat)}. ${beats(stat)}` }))),
+    panel('Leetify', 'Top stats', ...top.map((stat) => tile(stat.name, stat.write(stat.own), {
+      note: `Others ${stat.write(stat.others)}. Better than ${beats(stat)}`, circle: ring(stat.beaten * 100, beats(stat)) }))),
     ...groups.map(table),
     note(`Averages of the last ${lobby.length === 1 ? 'match' : `${lobby.length} matches`}. Others are the players of the same matches. A few matches vary a lot.`),
     credit(steamid),

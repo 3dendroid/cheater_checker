@@ -2,7 +2,7 @@ import { WORKER_URL } from './config.js';
 import { parsePlayer } from './parse.js';
 import { assess, MIN_MATCHES } from './score.js';
 import { tabs } from './tabs.js';
-import { DAY, age, date, el, note, panel, plural, tile } from './ui.js';
+import { DAY, age, date, el, note, panel, plural, ring, tile } from './ui.js';
 
 const VERDICTS = {
   ok: 'Not suspicious',
@@ -93,13 +93,14 @@ function steamPanel(steam) {
 function faceitPanel(faceit) {
   const shown = (value, unit = '') => (value === null ? 'No data' : `${value.toLocaleString('en')}${unit}`);
   const mark = (value, warn, bad) => (faceit.matches >= MIN_MATCHES ? high(value, warn, bad) : undefined);
+  const circle = (value) => (value === null ? undefined : ring(value));
   return panel('Faceit', faceit.nickname,
     tile('ELO', shown(faceit.elo), { note: faceit.level === null ? '' : `Level ${faceit.level}` }),
     tile('Matches', shown(faceit.matches), { note: faceit.matches !== null && faceit.matches < MIN_MATCHES ? 'Too few to judge' : '' }),
     tile('Account age', faceit.created ? age(faceit.created) : 'No data', { note: faceit.created ? date(faceit.created) : '' }),
     tile('K/D', shown(faceit.kd), { mark: mark(faceit.kd, 1.5, 1.8) }),
-    tile('Win rate', shown(faceit.winrate, '%'), { mark: mark(faceit.winrate, 65, 65) }),
-    tile('Headshots', shown(faceit.hs, '%'), { mark: mark(faceit.hs, 65, 65) }));
+    tile('Win rate', shown(faceit.winrate, '%'), { mark: mark(faceit.winrate, 65, 65), circle: circle(faceit.winrate) }),
+    tile('Headshots', shown(faceit.hs, '%'), { mark: mark(faceit.hs, 65, 65), circle: circle(faceit.hs) }));
 }
 
 function render(player) {

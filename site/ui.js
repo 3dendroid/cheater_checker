@@ -20,10 +20,18 @@ export function age(time) {
 
 export const date = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' });
 
-/** `mark` is [tone, text] or nothing. */
-export function tile(name, value, { note: text = '', mark } = {}) {
+/** A circle filled to `percent`, the same number is always written next to it or inside. */
+export function ring(percent, text = '') {
+  const node = el('span', { className: 'ring' }, el('span', {}, text));
+  node.style.setProperty('--part', `${percent}%`);
+  return node;
+}
+
+/** `mark` is [tone, text] or nothing, `circle` is a ring or nothing. */
+export function tile(name, value, { note: text = '', mark, circle } = {}) {
   const node = el('div', { className: `tile ${mark?.[0] ?? ''}` }, el('h4', {}, name), el('p', { className: 'value' }, value));
   if (text || mark) node.append(el('p', { className: 'under' }, el('span', {}, text), ...(mark ? [el('b', {}, mark[1])] : [])));
+  if (circle) node.firstChild.after(circle);
   return node;
 }
 
