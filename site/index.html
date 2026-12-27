@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка игрока CS2</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Проверка игрока CS2</h1>
+    <form id="form">
+      <label for="player">SteamID или ссылка на профиль Steam</label>
+      <div class="row">
+        <input id="player" name="player" autocomplete="off" spellcheck="false" autofocus>
+        <button type="submit">Проверить</button>
+      </div>
+      <p class="hint">Вставь скопированное (Ctrl+V), и проверка начнётся сама.</p>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result" aria-label="Результат" hidden></section>
+  </main>
+  <footer>Оценка примерная и не доказывает читы: сильный новый аккаунт может быть вторым аккаунтом опытного игрока.</footer>
+</body>
+</html>

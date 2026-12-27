@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assess } from '../site/score.js';
+
+const NOW = Date.UTC(2026, 11, 27);
+const ago = (days) => NOW - days * 86400000;
+const player = (steam = {}, faceit = {}) => ({
+  steam: steam && { created: ago(1000), hours: 1000, vacBans: 0, gameBans: 0, daysSinceLastBan: 0, ...steam },
+  faceit: faceit && { created: ago(1000), level: 5, elo: 1000, matches: 300, kd: 1.0, hs: 45, winrate: 50, bans: [], ...faceit },
+});
+const strong = { level: 10, elo: 2300, matches: 60, kd: 1.9, hs: 68, winrate: 74 };
+const verdict = (steam, faceit) => assess(player(steam, faceit), NOW).verdict;
+
+test('new account with few hours and strong play is suspicious', () => {
+  const result = assess(player({ created: ago(60), hours: 85 }, strong), NOW);
+  assert.equal(result.score, 70);
+  assert.equal(result.verdict, 'bad');
+  assert.equal(result.reasons.reduce((sum, r) => sum + r.points, 0), 70);
+});
+test('average player is fine', () => assert.equal(verdict(), 'ok'));
+test('new account alone is not suspicious', () => assert.equal(verdict({ created: ago(30), hours: 60 }), 'ok'));
+test('good K/D alone is not suspicious', () => assert.equal(verdict({}, { kd: 1.9 }), 'ok'));
+test('old experienced pro is fine', () => {
+  const result = assess(player({ created: ago(4000), hours: 5000 }, strong), NOW);
+  assert.equal(result.score, 0);
+  assert.equal(result.verdict, 'ok');
+});
+test('fewer than 20 matches do not count', () =>
+  assert.equal(verdict({ created: ago(60), hours: 85 }, { ...strong, matches: 19 }), 'unknown'));
+test('recent VAC ban is not outweighed by an old account', () =>
+  assert.equal(verdict({ created: ago(4000), hours: 5000, vacBans: 1, daysSinceLastBan: 100 }), 'warn'));
+test('recent VAC ban counts without Faceit', () =>
+  assert.equal(verdict({ vacBans: 1, daysSinceLastBan: 100 }, null), 'warn'));
+test('Faceit ban for cheating counts, for toxicity does not', () => {
+  assert.equal(verdict({}, { bans: [{ reason: 'Cheating' }] }), 'warn');
+  assert.equal(verdict({}, { bans: [{ reason: 'Toxic behaviour' }] }), 'ok');
+});
+test('hidden Steam data gives no Steam points', () => {
+  const { reasons } = assess(player({ created: null, hours: null }, strong), NOW);
+  assert.ok(reasons.every((r) => !/Steam|час/.test(r.text)), JSON.stringify(reasons));
+});
+test('hidden Steam data with ordinary play is unknown', () =>
+  assert.equal(verdict({ created: null, hours: null }), 'unknown'));
+test('no Faceit is unknown for a new account', () =>
+  assert.equal(verdict({ created: ago(60), hours: 85 }, null), 'unknown'));
+test('works when Steam failed', () => assert.equal(verdict(null, {}), 'unknown'));
