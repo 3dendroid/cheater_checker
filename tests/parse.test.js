@@ -16,7 +16,7 @@ const cases = {
   'https://steamcommunity.com/id/GabeLoganNewell/games': 'GabeLoganNewell',
   gabelogannewell: 'gabelogannewell',
   '': null,
-  'два слова': null,
+  'two words': null,
   'https://example.com/': null,
 };
 for (const [text, expected] of Object.entries(cases)) {

@@ -6,6 +6,7 @@ const ORIGINS = ['https://3dendroid.github.io', 'http://localhost:8000'];
 const STEAM = 'https://api.steampowered.com';
 const FACEIT = 'https://open.faceit.com/data/v4';
 const LEETIFY = 'https://api-public.cs-prod.leetify.com';
+const FACEIT_PAUSES = [300, 700, 1500, 2500]; // before each new try, Faceit often answers 429
 const CS2 = 730;
 const STEAMID = /^7656119\d{10}$/;
 
@@ -44,13 +45,15 @@ const steam = (env, method, params) =>
 
 async function faceit(env, path) {
   const load = () => getJson('Faceit', `${FACEIT}${path}`, { Authorization: `Bearer ${env.FACEIT_KEY}` });
-  try {
-    return await load();
-  } catch (error) {
-    if (error.status !== 429) throw error;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    return load();
+  for (const pause of FACEIT_PAUSES) {
+    try {
+      return await load();
+    } catch (error) {
+      if (error.status !== 429) throw error;
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
   }
+  return load();
 }
 
 /** Text, not an object: the match list is large and a free worker has little processor time to parse it. */

@@ -1,37 +1,57 @@
-# cheater_checker
+# CS2 Player check
 
-Страница для проверки игрока CS2: вставляешь SteamID или ссылку на профиль и видишь возраст аккаунта, часы, баны,
-статистику Faceit и вывод, подозрителен ли игрок. Вывод примерный и читы не доказывает.
+A page for checking a CS2 player during a match. Paste a SteamID or a profile link and see the account age, hours, bans,
+Faceit and Leetify stats, and whether the player looks suspicious.
 
-Понимает `7656119…`, `STEAM_1:0:…`, `[U:1:…]`, ссылку на профиль и имя из ссылки `/id/имя`.
+**Open it: https://3dendroid.github.io/cheater_checker/**
 
-## Как запустить
+The verdict is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.
 
-1. **Ключи.** Steam: https://steamcommunity.com/dev/apikey (домен `3dendroid.github.io`).
-   Faceit: https://developers.faceit.com, создать приложение и в нём ключ для Data API типа Server side.
-2. **Сервер.** На https://dash.cloudflare.com создать Worker с именем `cheater-checker`, вставить в редактор весь
-   `worker/index.js` и нажать Deploy. В настройках Worker добавить два секрета (тип Secret): `STEAM_KEY` и `FACEIT_KEY`.
-3. **Адрес.** Вписать адрес Worker в `site/config.js`. Он не секретный.
-4. **Сайт.** Settings → Pages → Source: GitHub Actions. После пуша в `main` страница откроется на
-   https://3dendroid.github.io/cheater_checker/
+## What it shows
 
-Матчи CS2 и показатели прицеливания даёт Leetify. Ключ можно получить на https://leetify.com/app/developer и добавить третьим
-секретом `LEETIFY_KEY`. Без него остальное работает.
+| Tab | Data | Source |
+|---|---|---|
+| Summary | Score with its reasons, account, Faceit profile, aim and utility stats | Steam, Faceit, Leetify |
+| Matches | Recent CS2 matches (Premier, Competitive, Wingman) and Faceit matches | Leetify, Faceit |
+| Friends | Friends, with the banned ones first | Steam |
+| Weapons | Kills and accuracy by weapon | Steam |
+| Maps | Competitive ranks, Faceit stats and rounds won by map | Leetify, Faceit, Steam |
 
-Ключи хранятся только в Cloudflare. Не добавляй их в репозиторий: он открытый.
+It accepts `7656119…`, `STEAM_1:0:…`, `[U:1:…]`, a profile link and the name from an `/id/name` link.
 
-## Разработка
+Players can hide their hours, friends and stats on Steam, and Leetify does not know every player. The page says so when data is missing.
+Leetify stats do not change the score.
+
+## How it works
+
+`site/` is a static page on GitHub Pages. `worker/index.js` is a Cloudflare Worker that holds the API keys and asks Steam, Faceit
+and Leetify for the data. The keys are stored only in Cloudflare. Do not add them to this repository: it is public.
+
+## Set up your own copy
+
+1. **Get the keys.**
+   - Steam: https://steamcommunity.com/dev/apikey
+   - Faceit: https://developers.faceit.com, create an app and in it a server-side key for the Data API
+   - Leetify: https://leetify.com/app/developer (without it everything but the Leetify data works)
+2. **Create the Worker.** On https://dash.cloudflare.com create a Worker, replace its code with `worker/index.js` and deploy it.
+   In its settings add the keys as variables of the type Secret: `STEAM_KEY`, `FACEIT_KEY` and `LEETIFY_KEY`.
+3. **Connect the page.** Put the Worker address in `site/config.js` and your page's address in `ORIGINS` in `worker/index.js`.
+4. **Publish.** In the repository open Settings → Pages and set Source to GitHub Actions. Each push to `main` runs the tests and publishes the page.
+
+After a change to `worker/index.js`, paste it into Cloudflare again: only the page is published automatically.
+
+## Development
 
 ```bash
 npm test
 python3 -m http.server -d site 8000
 ```
 
-Баллы и пороги находятся в `site/score.js`. После изменения `worker/index.js` его нужно снова вставить в Cloudflare.
+The points and thresholds are in `site/score.js`.
 
-## Источники
+## Credits
 
-Data Provided by [Leetify](https://leetify.com). Картинки карт: [cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons),
-[csgo_images](https://github.com/realc0mpl3x/csgo_images), [HLstatsX](https://github.com/NomisCZ/hlstatsx-community-edition) и
-[CSGOVetoMap](https://github.com/cedricmillet/CSGOVetoMap), адреса картинок
-оружия: [CSGO-API](https://github.com/ByMykel/CSGO-API). Права на картинки принадлежат Valve. Проект не связан с Valve, Faceit и Leetify.
+Data Provided by [Leetify](https://leetify.com). Map pictures come from [cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons),
+[csgo_images](https://github.com/realc0mpl3x/csgo_images), [HLstatsX](https://github.com/NomisCZ/hlstatsx-community-edition) and
+[CSGOVetoMap](https://github.com/cedricmillet/CSGOVetoMap), weapon picture addresses from [CSGO-API](https://github.com/ByMykel/CSGO-API).
+The pictures belong to Valve. This project is not affiliated with Valve, Faceit or Leetify.

@@ -54,8 +54,28 @@ function faceitMatchesView({ matches }) {
 
 const MODES = { matchmaking: 'Premier', matchmaking_competitive: 'Competitive', matchmaking_wingman: 'Wingman', renown: 'Renown' };
 
-function cs2MatchesView({ cs2matches }, steamid) {
-  if (cs2matches === null) return [note('This player is not on Leetify. Steam itself does not share CS2 matches.')];
+const RANK_TYPES = { 7: 'Wingman', 11: 'Premier', 12: 'Competitive' };
+
+/** The profile lists the same matches, with aim stats but without kills. */
+function profileMatchesView(profile, steamid) {
+  const rows = (profile.recent_matches ?? []).filter((match) => match.data_source !== 'faceit').map((match) => ({
+    result: { win: 'Win', loss: 'Loss' }[match.outcome] ?? 'Tie',
+    score: match.score.join(' – '),
+    map: match.map_name,
+    url: `https://leetify.com/app/match-details/${encodeURIComponent(match.id)}`,
+    cells: [RANK_TYPES[match.rank_type] ?? MODES[match.data_source] ?? match.data_source, signed(match.leetify_rating ?? 0),
+      `${count(match.preaim)}°`, `${count(match.reaction_time_ms)} ms`, `${count(match.accuracy_head)}%`],
+    time: match.finished_at,
+  }));
+  if (!rows.length) return [note('Leetify has no recent CS2 matches of this player.'), credit(steamid)];
+  return [matchTable('CS2', `Recent matches (${rows.length})`,
+    ['Mode', 'Leetify Rating', 'Preaim', 'Time to damage', 'Head accuracy'], rows),
+  note('Leetify gives no kills and deaths for this player.'), credit(steamid)];
+}
+
+function cs2MatchesView({ cs2matches, leetify }, steamid) {
+  if (cs2matches === null && leetify === null) return [note('This player is not on Leetify. Steam itself does not share CS2 matches.')];
+  if (cs2matches === null) return profileMatchesView(leetify, steamid);
   const rows = cs2matches.filter((match) => match.data_source !== 'faceit').flatMap((match) => {
     const me = match.stats.find((player) => player.steam64_id === steamid);
     if (!me) return [];
@@ -165,7 +185,7 @@ function mark(bar, name) {
 export function tabs({ steamid, faceit }, summary) {
   const views = {
     Summary: [['leetify'], ({ leetify }) => leetifyPanels(leetify, steamid)],
-    Matches: { CS2: [['cs2matches'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
+    Matches: { CS2: [['cs2matches', 'leetify'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
     Friends: [['friends'], friendsView],
     Weapons: [['stats'], weaponsView],
     Maps: [['stats', 'ranks'], (data) => mapsView(data, steamid, faceit)],

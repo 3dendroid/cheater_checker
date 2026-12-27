@@ -151,7 +151,7 @@ test('a failed Faceit part keeps the rest of the profile', async () => {
 });
 test('Faceit is asked again after too many requests', async () => {
   const { data, urls } = await call(ID, { ...replies(), '/bans': 429 });
-  assert.equal(urls.filter((url) => url.includes('/bans')).length, 2);
+  assert.equal(urls.filter((url) => url.includes('/bans')).length, 5);
   assert.deepEqual(data.errors, ['Faceit: too many requests']);
 });
 test('Leetify data is passed on as it is', async () => {
