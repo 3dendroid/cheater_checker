@@ -7,6 +7,7 @@ const STEAM = 'https://api.steampowered.com';
 const FACEIT = 'https://open.faceit.com/data/v4';
 const LEETIFY = 'https://api-public.cs-prod.leetify.com';
 const FACEIT_PAUSES = [300, 700, 1500, 2500]; // before each new try, Faceit often answers 429
+const LOBBY_MATCHES = 8;
 const CS2 = 730;
 const STEAMID = /^7656119\d{10}$/;
 
@@ -57,10 +58,10 @@ async function faceit(env, path) {
 }
 
 /** Text, not an object: the match list is large and a free worker has little processor time to parse it. */
-async function leetify(env, path, steamid) {
+async function leetify(env, path) {
   if (!env.LEETIFY_KEY) throw new ApiError('Leetify: LEETIFY_KEY is not set in the worker');
   const headers = { Authorization: `Bearer ${env.LEETIFY_KEY}`, _leetify_key: env.LEETIFY_KEY };
-  return (await get('Leetify', `${LEETIFY}${path}?steam64_id=${steamid}`, headers)).text();
+  return (await get('Leetify', `${LEETIFY}${path}`, headers)).text();
 }
 
 const orIf = (statuses, promise, fallback) =>
@@ -74,10 +75,11 @@ const number = (value) => (Number.isFinite(parseFloat(value)) ? parseFloat(value
 const hours = (minutes) => (minutes ? Math.round(minutes / 60) : null); // Steam sends 0 when playtime is hidden
 
 async function steamData(env, steamid) {
-  const [summaries, bans, owned] = await Promise.all([
+  const [summaries, bans, owned, level] = await Promise.all([
     steam(env, 'ISteamUser/GetPlayerSummaries/v2', { steamids: steamid }),
     steam(env, 'ISteamUser/GetPlayerBans/v1', { steamids: steamid }),
     steam(env, 'IPlayerService/GetOwnedGames/v1', { steamid, include_played_free_games: 1 }),
+    steam(env, 'IPlayerService/GetSteamLevel/v1', { steamid }).catch(() => null), // not worth losing the rest
   ]);
   const player = summaries.response.players[0];
   if (!player) return null;
@@ -89,6 +91,7 @@ async function steamData(env, steamid) {
     url: player.profileurl,
     private: player.communityvisibilitystate !== 3,
     created: player.timecreated ? player.timecreated * 1000 : null,
+    level: level?.response?.player_level ?? null,
     hours: hours(cs2?.playtime_forever),
     hours2w: hours(cs2?.playtime_2weeks),
     vacBans: ban?.NumberOfVACBans ?? 0,
@@ -191,7 +194,48 @@ async function stats(env, steamid) {
   return { weapons, maps };
 }
 
-const VIEWS = { matches, friends, stats };
+const leetifyProfile = async (env, steamid) =>
+  JSON.parse(await orIfMissing(leetify(env, `/v3/profile?steam64_id=${steamid}`), 'null'));
+
+/** People the player often plays with, null when Leetify does not know the player. */
+async function teammates(env, steamid) {
+  const profile = await leetifyProfile(env, steamid);
+  if (!profile) return null;
+  const mates = profile.recent_teammates ?? [];
+  if (!mates.length) return [];
+  const steamids = mates.map((mate) => mate.steam64_id).join(',');
+  const [summaries, bans, profiles] = await Promise.all([
+    steam(env, 'ISteamUser/GetPlayerSummaries/v2', { steamids }),
+    steam(env, 'ISteamUser/GetPlayerBans/v1', { steamids }),
+    Promise.all(mates.map((mate) => leetifyProfile(env, mate.steam64_id).catch(() => null))),
+  ]);
+  return mates.map(({ steam64_id: id, recent_matches_count: matches }, i) => {
+    const player = summaries.response.players.find((entry) => entry.steamid === id);
+    const ban = bans.players.find((entry) => entry.SteamId === id);
+    return {
+      steamid: id,
+      name: player?.personaname ?? id,
+      avatar: player?.avatarmedium,
+      vacBans: ban?.NumberOfVACBans ?? 0,
+      gameBans: ban?.NumberOfGameBans ?? 0,
+      matches,
+      premier: profiles[i]?.ranks?.premier ?? null,
+      rating: profiles[i]?.ranks?.leetify ?? null,
+      aim: profiles[i]?.rating?.aim ?? null,
+    };
+  }).sort((a, b) => b.matches - a.matches);
+}
+
+/** The last matches with all ten players, null when Leetify does not know the player. */
+async function lobby(env, steamid) {
+  const profile = await leetifyProfile(env, steamid);
+  if (!profile) return null;
+  const ids = (profile.recent_matches ?? []).slice(0, LOBBY_MATCHES).map((match) => match.id);
+  const found = await Promise.all(ids.map((id) => orIfMissing(leetify(env, `/v2/matches/${encodeURIComponent(id)}`), null)));
+  return found.filter(Boolean).map((text) => ({ stats: JSON.parse(text).stats }));
+}
+
+const VIEWS = { matches, friends, stats, teammates, lobby };
 const LEETIFY_VIEWS = { leetify: '/v3/profile', cs2matches: '/v3/profile/matches' };
 
 async function lookUp(env, id) {
@@ -229,7 +273,7 @@ export default {
     if (view && (!known || !STEAMID.test(id))) return reply({ error: 'Unknown request' }, 400);
     try {
       if (Object.hasOwn(LEETIFY_VIEWS, view)) {
-        const text = await orIfMissing(leetify(env, LEETIFY_VIEWS[view], id), 'null');
+        const text = await orIfMissing(leetify(env, `${LEETIFY_VIEWS[view]}?steam64_id=${id}`), 'null');
         return new Response(`{"${view}":${text}}`, { headers: { ...headers, 'Content-Type': 'application/json' } });
       }
       if (view) return reply({ [view]: await VIEWS[view](env, id) });

@@ -1,3 +1,4 @@
+import { compareView } from './compare.js';
 import { WORKER_URL } from './config.js';
 import { competitiveRanks, credit, leetifyPanels, signed } from './leetify.js';
 import { date, el, mapImage, mapName, note, panel, picture, plural } from './ui.js';
@@ -113,6 +114,24 @@ function friendsView({ friends }) {
     el('h3', {}, `${plural(friends.length, 'friend')}, ${banned} banned`), el('div', { className: 'friends' }, ...cards))];
 }
 
+function teammatesView({ teammates }, steamid) {
+  if (teammates === null) return [note('This player is not on Leetify, so the teammates are unknown.')];
+  if (!teammates.length) return [note('Leetify knows no regular teammates of this player.'), credit(steamid)];
+  const rows = teammates.map((mate) => {
+    const link = el('a', { href: `https://steamcommunity.com/profiles/${mate.steamid}`, target: '_blank', rel: 'noopener', className: 'mate' });
+    if (mate.avatar?.startsWith('https://')) link.append(el('img', { src: mate.avatar, alt: '', width: 32, height: 32, loading: 'lazy' }));
+    link.append(mate.name);
+    const ban = mate.vacBans ? 'VAC ban' : mate.gameBans ? 'Game ban' : '';
+    return el('tr', {}, el('td', {}, link, ...(ban ? [el('b', { className: 'banned' }, ban)] : [])),
+      ...[count(mate.matches), count(mate.premier), mate.rating === null ? '–' : `${mate.rating < 0 ? '−' : '+'}${Math.abs(mate.rating).toFixed(2)}`,
+        count(mate.aim)].map((cell) => el('td', {}, cell)));
+  });
+  return [el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, 'Leetify'), el('h3', {}, 'Recent teammates'),
+    el('div', { className: 'scroll' }, el('table', {},
+      el('thead', {}, el('tr', {}, ...['Player', 'Recent matches together', 'Premier', 'Leetify Rating', 'Aim'].map((name) => el('th', { scope: 'col' }, name)))),
+      el('tbody', {}, ...rows)))), credit(steamid)];
+}
+
 function statCard(name, image, values, share) {
   const card = el('div', { className: 'tile stat' }, image, el('h4', {}, name),
     el('dl', {}, ...values.map(([label, value]) => el('div', {}, el('dd', {}, value), el('dt', {}, label)))));
@@ -166,7 +185,7 @@ async function load(steamid, view) {
   } catch {
     throw new Error('The check server is not responding.');
   }
-  if (data.error) throw new Error(data.error);
+  if (data.error && data.error !== 'Unknown request') throw new Error(data.error);
   if (!(view in data)) throw new Error('The check server runs an old version. Paste worker/index.js into Cloudflare again.');
   return data[view];
 }
@@ -188,6 +207,8 @@ export function tabs({ steamid, faceit }, summary) {
   const views = {
     Summary: [['leetify'], ({ leetify }) => leetifyPanels(leetify, steamid)],
     Matches: { CS2: [['cs2matches', 'leetify'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
+    Compare: [['lobby'], (data) => compareView(data, steamid)],
+    Teammates: [['teammates'], (data) => teammatesView(data, steamid)],
     Friends: [['friends'], friendsView],
     Weapons: [['stats'], weaponsView],
     Maps: { CS2: [['stats', 'ranks'], (data) => cs2MapsView(data, steamid)], Faceit: [[], () => faceitMapsView(faceit)] },

@@ -57,6 +57,7 @@ function sidebar({ steam, faceit, steamid }) {
   if (steam) {
     flags.push(['VAC bans', steam.vacBans || 'None'], ['Game bans', steam.gameBans || 'None']);
     if (steam.vacBans || steam.gameBans) flags.push(['Last ban', `${plural(steam.daysSinceLastBan, 'day')} ago`]);
+    if (steam.level !== null && steam.level !== undefined) flags.push(['Steam level', steam.level]);
     flags.push(['Profile visibility', steam.private ? 'Private' : 'Public']);
   }
   if (faceit) flags.push(['Faceit bans', !faceit.bans ? 'No data' : faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'None']);

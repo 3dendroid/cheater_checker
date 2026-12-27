@@ -95,6 +95,10 @@ td a { color: var(--text); font-weight: 700; }
 tbody tr { background: color-mix(in srgb, var(--tone) 5%, transparent); }
 tbody td:first-child { border-left: 2px solid var(--tone); }
 .result { color: var(--tone); }
+.mate { display: inline-flex; align-items: center; gap: 8px; }
+.mate img { border-radius: 3px; }
+.compare td, .compare th { width: 20%; }
+.compare td:first-child, .compare th:first-child { width: 40%; }
 
 .friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .friend { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 6px; min-width: 0; text-align: center;

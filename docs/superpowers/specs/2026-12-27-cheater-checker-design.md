@@ -18,7 +18,7 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 - `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws the player card and the
   summary, `tabs.js` the other tabs, `ui.js` holds the shared elements.
 - `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
-  `&view=matches|friends|stats|leetify|cs2matches` the data of a tab, loaded when it is first opened. One file, so that it can be
+  `&view=matches|friends|stats|teammates|lobby|leetify|cs2matches` the data of a tab, loaded when it is first opened. One file, so that it can be
   pasted into the Cloudflare dashboard. It can only look up a player and only answers the page's own address.
 
 ## Rules

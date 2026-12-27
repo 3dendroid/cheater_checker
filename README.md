@@ -13,6 +13,8 @@ The verdict is a rough estimate, not proof of cheating: a strong new account may
 |---|---|---|
 | Summary | Score with its reasons, account, Faceit profile, aim and utility stats | Steam, Faceit, Leetify |
 | Matches | Recent CS2 matches (Premier, Competitive, Wingman) and Faceit matches | Leetify, Faceit |
+| Compare | Aim, kills, trades and utility against the other players of the last 8 matches | Leetify |
+| Teammates | Recent teammates with their bans, Premier rating and aim | Leetify, Steam |
 | Friends | Friends, with the banned ones first | Steam |
 | Weapons | Kills and accuracy by weapon | Steam |
 | Maps | Competitive ranks, Faceit stats and rounds won by map | Leetify, Faceit, Steam |

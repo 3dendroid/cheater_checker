@@ -12,6 +12,7 @@ const replies = () => ({
     personaname: 'Rabscuttle', avatarfull: 'https://avatars.steamstatic.com/a.jpg',
     profileurl: 'https://steamcommunity.com/id/GabeLoganNewell/', communityvisibilitystate: 3, timecreated: 1063407589 }] } },
   GetPlayerBans: { players: [{ NumberOfVACBans: 1, NumberOfGameBans: 0, DaysSinceLastBan: 40 }] },
+  GetSteamLevel: { response: { player_level: 23 } },
   GetOwnedGames: { response: { games: [{ appid: 10, playtime_forever: 5 }, { appid: 730, playtime_forever: 5130, playtime_2weeks: 600 }] } },
   '/players?': { player_id: 'p1', nickname: 'gabe', faceit_url: 'https://www.faceit.com/{lang}/players/gabe',
     activated_at: '2026-11-01T00:00:00Z', games: { cs2: { skill_level: 10, faceit_elo: 2300 } } },
@@ -43,7 +44,7 @@ test('collects Steam and Faceit data', async () => {
   assert.deepEqual(data, {
     steamid: ID,
     steam: { name: 'Rabscuttle', avatar: 'https://avatars.steamstatic.com/a.jpg',
-      url: 'https://steamcommunity.com/id/GabeLoganNewell/', private: false, created: 1063407589000,
+      url: 'https://steamcommunity.com/id/GabeLoganNewell/', private: false, created: 1063407589000, level: 23,
       hours: 86, hours2w: 10, vacBans: 1, gameBans: 0, daysSinceLastBan: 40 },
     faceit: { nickname: 'gabe', url: 'https://www.faceit.com/en/players/gabe', created: Date.UTC(2026, 10, 1),
       level: 10, elo: 2300, matches: 60, kd: 1.9, hs: 68, winrate: 74,
@@ -171,4 +172,25 @@ test('a missing Leetify key is named', async () => {
   env.LEETIFY_KEY = key;
   assert.equal(data.error, 'Leetify: LEETIFY_KEY is not set in the worker');
   assert.equal(urls.length, 0);
+});
+
+test('teammates come with bans and ranks', async () => {
+  const mate = '76561197960265729';
+  const { data } = await view('teammates', {
+    [`steam64_id=${ID}`]: { recent_teammates: [{ steam64_id: mate, recent_matches_count: 7 }] },
+    [`steam64_id=${mate}`]: { ranks: { premier: 9093, leetify: -1.2 }, rating: { aim: 40 } },
+    GetPlayerSummaries: { response: { players: [{ steamid: mate, personaname: 'Mate', avatarmedium: 'a' }] } },
+    GetPlayerBans: { players: [{ SteamId: mate, NumberOfVACBans: 1, NumberOfGameBans: 0 }] } });
+  assert.deepEqual(data, { teammates: [{ steamid: mate, name: 'Mate', avatar: 'a', vacBans: 1, gameBans: 0, matches: 7,
+    premier: 9093, rating: -1.2, aim: 40 }] });
+});
+test('lobby returns the players of the last matches and skips missing matches', async () => {
+  const { data, urls } = await view('lobby', {
+    '/v3/profile?': { recent_matches: Array.from({ length: 20 }, (_, i) => ({ id: `m${i}` })) },
+    '/v2/matches/m0': 404, '/v2/matches/': { id: 'x', stats: [{ name: 'a' }] } });
+  assert.equal(urls.filter((url) => url.includes('/v2/matches/')).length, 8);
+  assert.deepEqual(data.lobby, Array(7).fill({ stats: [{ name: 'a' }] }));
+});
+test('teammates and lobby of a player unknown to Leetify are null', async () => {
+  for (const name of ['teammates', 'lobby']) assert.deepEqual((await view(name, { '/v3/profile?': 404 })).data, { [name]: null });
 });
