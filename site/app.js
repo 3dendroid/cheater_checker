@@ -1,6 +1,6 @@
 import { WORKER_URL } from './config.js';
 import { parsePlayer } from './parse.js';
-import { assess } from './score.js';
+import { assess, MIN_MATCHES } from './score.js';
 
 const VERDICTS = {
   ok: 'Not suspicious',
@@ -8,7 +8,7 @@ const VERDICTS = {
   bad: 'Suspicious',
   unknown: 'Not enough data',
 };
-const HIDDEN = 'hidden';
+const HIDDEN = 'Hidden';
 const DAY = 24 * 60 * 60 * 1000;
 
 const input = document.querySelector('#player');
@@ -34,68 +34,112 @@ function age(time) {
   return plural(Math.floor(days / 365.25), 'year');
 }
 
-const created = (time) => (time ? `${new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' })} (${age(time)})` : HIDDEN);
-const shown = (value, unit = '') => (value === null ? 'no data' : `${value.toLocaleString('en')}${unit}`);
+const date = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' });
 
-function steamBans({ vacBans, gameBans, daysSinceLastBan }) {
-  if (!vacBans && !gameBans) return 'none';
-  return `VAC: ${vacBans}, game: ${gameBans}, last one ${plural(daysSinceLastBan, 'day')} ago`;
+function section(title, ...children) {
+  return el('section', {}, el('h3', {}, title), ...children);
 }
 
-function card(title, url, rows) {
-  const link = url?.startsWith('https://') ? [el('a', { href: url, target: '_blank', rel: 'noopener' }, 'Open profile')] : [];
+function rows(entries) {
   const list = el('dl');
-  for (const [name, value] of rows) list.append(el('div', {}, el('dt', {}, name), el('dd', {}, value)));
-  return el('article', {}, el('header', {}, el('h3', {}, title), ...link), list);
+  for (const [name, value] of entries) list.append(el('div', {}, el('dt', {}, name), el('dd', {}, String(value))));
+  return list;
 }
 
-function steamCard(steam, steamid) {
-  return card('Steam', steam.url ?? `https://steamcommunity.com/profiles/${steamid}`, [
-    ['Profile', steam.private ? 'private' : 'public'],
-    ['Created', created(steam.created)],
-    ['Hours in CS2', steam.hours === null ? HIDDEN : steam.hours.toLocaleString('en')],
-    ...(steam.hours2w === null ? [] : [['Last 2 weeks', `${steam.hours2w} h`]]),
-    ['Bans', steamBans(steam)],
-  ]);
+function profileLink(name, url, className) {
+  return url?.startsWith('https://') ? [el('a', { href: url, target: '_blank', rel: 'noopener', className }, name)] : [];
 }
 
-function faceitCard(faceit) {
-  return card(`Faceit: ${faceit.nickname}`, faceit.url, [
-    ['Level', shown(faceit.level)],
-    ['ELO', shown(faceit.elo)],
-    ['Created', created(faceit.created)],
-    ['Matches', shown(faceit.matches)],
-    ['K/D', shown(faceit.kd)],
-    ['Headshots', shown(faceit.hs, '%')],
-    ['Win rate', shown(faceit.winrate, '%')],
-    ['Bans', faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'none'],
-  ]);
+/** Player, score, reasons and bans. */
+function sidebar({ steam, faceit, steamid }) {
+  const { verdict, score, reasons } = assess({ steam, faceit });
+  const unknown = verdict === 'unknown';
+
+  const player = el('header', { className: 'player' });
+  if (steam?.avatar?.startsWith('https://')) player.append(el('img', { src: steam.avatar, alt: '', width: 76, height: 76 }));
+  player.append(el('div', {},
+    el('h2', {}, steam?.name ?? faceit?.nickname ?? steamid),
+    el('p', {}, steam?.created ? `Since ${new Date(steam.created).getFullYear()}` : 'Creation date hidden')));
+
+  const bar = el('div', { className: 'bar' }, el('i'));
+  bar.firstChild.style.width = `${unknown ? 0 : score}%`;
+  const card = el('div', { className: `verdict ${verdict}` }, player,
+    el('p', { className: 'score' }, unknown ? '?' : String(score), el('small', {}, unknown ? '' : '/100')),
+    el('p', { className: 'label' }, VERDICTS[verdict]),
+    bar,
+    el('p', { className: 'caption' }, unknown ? 'Too little is public to judge' : 'Suspicion score, lower is better'));
+
+  if (reasons.length) {
+    card.append(section('Breakdown', rows(reasons.map(({ points, text }) => [text, points > 0 ? `+${points}` : `−${-points}`]))));
+  }
+  const flags = [];
+  if (steam) {
+    flags.push(['VAC bans', steam.vacBans || 'None'], ['Game bans', steam.gameBans || 'None']);
+    if (steam.vacBans || steam.gameBans) flags.push(['Last ban', `${plural(steam.daysSinceLastBan, 'day')} ago`]);
+    flags.push(['Profile visibility', steam.private ? 'Private' : 'Public']);
+  }
+  if (faceit) flags.push(['Faceit bans', faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'None']);
+  if (flags.length) card.append(section('Account flags', rows(flags)));
+
+  const steamUrl = steam?.url ?? `https://steamcommunity.com/profiles/${steamid}`;
+  return el('aside', {}, card,
+    el('nav', {}, ...profileLink('Steam', steamUrl, 'steam'), ...profileLink('Faceit', faceit?.url, 'faceit')));
+}
+
+/** `mark` is [tone, text] or nothing. */
+function tile(name, value, { note = '', mark } = {}) {
+  const node = el('div', { className: `tile ${mark?.[0] ?? ''}` }, el('h4', {}, name), el('p', { className: 'value' }, value));
+  node.append(el('p', { className: 'under' }, el('span', {}, note), ...(mark ? [el('b', {}, mark[1])] : [])));
+  return node;
+}
+
+function panel(eyebrow, title, ...tiles) {
+  return el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, eyebrow), el('h3', {}, title),
+    el('div', { className: 'tiles' }, ...tiles));
+}
+
+function high(value, warn, bad) {
+  if (value === null) return undefined;
+  if (value >= bad) return ['bad', 'Very high'];
+  return value >= warn ? ['warn', 'High'] : ['ok', 'Normal'];
+}
+
+function low(value, warn, bad, name) {
+  if (value === null) return undefined;
+  if (value < bad) return ['bad', `Very ${name.toLowerCase()}`];
+  return value < warn ? ['warn', name] : ['ok', 'Normal'];
+}
+
+// The marks use the thresholds of score.js.
+function steamPanel(steam) {
+  const days = steam.created ? (Date.now() - steam.created) / DAY : null;
+  return panel('Steam', 'Account',
+    tile('Account age', steam.created ? age(steam.created) : HIDDEN,
+      { note: steam.created ? date(steam.created) : '', mark: low(days, 365, 90, 'New') }),
+    tile('Hours in CS2', steam.hours === null ? HIDDEN : steam.hours.toLocaleString('en'), { mark: low(steam.hours, 500, 200, 'Low') }),
+    tile('Last 2 weeks', steam.hours2w === null ? 'No data' : `${steam.hours2w} h`));
+}
+
+function faceitPanel(faceit) {
+  const shown = (value, unit = '') => (value === null ? 'No data' : `${value.toLocaleString('en')}${unit}`);
+  const mark = (value, warn, bad) => (faceit.matches >= MIN_MATCHES ? high(value, warn, bad) : undefined);
+  return panel('Faceit', faceit.nickname,
+    tile('ELO', shown(faceit.elo), { note: faceit.level === null ? '' : `Level ${faceit.level}` }),
+    tile('Matches', shown(faceit.matches), { note: faceit.matches < MIN_MATCHES ? 'Too few to judge' : '' }),
+    tile('Account age', faceit.created ? age(faceit.created) : 'No data', { note: faceit.created ? date(faceit.created) : '' }),
+    tile('K/D', shown(faceit.kd), { mark: mark(faceit.kd, 1.5, 1.8) }),
+    tile('Win rate', shown(faceit.winrate, '%'), { mark: mark(faceit.winrate, 65, 65) }),
+    tile('Headshots', shown(faceit.hs, '%'), { mark: mark(faceit.hs, 65, 65) }));
 }
 
 function render(player) {
-  const { steam, faceit, steamid, errors } = player;
-  const { verdict, score, reasons } = assess(player);
-
-  const head = el('header', { className: `verdict ${verdict}` });
-  if (steam?.avatar?.startsWith('https://')) head.append(el('img', { src: steam.avatar, alt: '', width: 72, height: 72 }));
-  head.append(el('div', {},
-    el('h2', {}, steam?.name ?? faceit?.nickname ?? steamid),
-    el('p', {}, verdict === 'unknown' ? VERDICTS.unknown : `${VERDICTS[verdict]} · ${score}/100`)));
-
-  const why = el('ul', { className: 'reasons' });
-  for (const { points, text } of reasons) {
-    why.append(el('li', {}, el('b', {}, points > 0 ? `+${points}` : `−${-points}`), ` ${text}`));
-  }
-
-  const cards = el('div', { className: 'cards' });
-  if (steam) cards.append(steamCard(steam, steamid));
-  if (faceit) cards.append(faceitCard(faceit));
-
-  const notes = errors.map((text) => el('p', { className: 'note' }, text));
-  if (!faceit && !errors.some((text) => text.startsWith('Faceit'))) {
-    notes.push(el('p', { className: 'note' }, 'No Faceit account with CS2 found.'));
-  }
-  result.replaceChildren(head, ...(reasons.length ? [el('h3', {}, 'Why'), why] : []), cards, ...notes);
+  const { steam, faceit, errors } = player;
+  const notes = [...errors];
+  if (!faceit && !errors.some((text) => text.startsWith('Faceit'))) notes.push('No Faceit account with CS2 found.');
+  result.replaceChildren(sidebar(player), el('div', { className: 'panels' },
+    ...(steam ? [steamPanel(steam)] : []),
+    ...(faceit ? [faceitPanel(faceit)] : []),
+    ...notes.map((text) => el('p', { className: 'panel note' }, text))));
   result.hidden = false;
 }
 

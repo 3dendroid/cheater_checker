@@ -9,19 +9,20 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <main>
-    <h1>CS2 player check</h1>
-    <form id="form">
-      <label for="player">SteamID or Steam profile link</label>
-      <div class="row">
-        <input id="player" name="player" autocomplete="off" spellcheck="false" autofocus>
+  <header class="topbar">
+    <div class="wrap">
+      <h1><span>CS2</span> Player check</h1>
+      <form id="form">
+        <input id="player" name="player" aria-label="SteamID or Steam profile link"
+          placeholder="Paste a SteamID or Steam profile link" autocomplete="off" spellcheck="false" autofocus>
         <button type="submit">Check</button>
-      </div>
-      <p class="hint">Paste it (Ctrl+V) and the check starts by itself.</p>
-    </form>
-    <p id="status" role="status"></p>
-    <section id="result" aria-label="Result" hidden></section>
+      </form>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="status" role="status">Paste a SteamID or a profile link (Ctrl+V) and the check starts by itself.</p>
+    <div id="result" hidden></div>
   </main>
-  <footer>The score is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.</footer>
+  <footer class="wrap">The score is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.</footer>
 </body>
 </html>

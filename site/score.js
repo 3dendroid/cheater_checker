@@ -1,6 +1,6 @@
 const DAY = 24 * 60 * 60 * 1000;
 const YEAR = 365;
-const MIN_MATCHES = 20;
+export const MIN_MATCHES = 20;
 
 const daysSince = (time, now) => (time ? (now - time) / DAY : null);
 // Hidden values are null, and `null < 90` is true in JavaScript.
