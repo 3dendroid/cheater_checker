@@ -5,7 +5,7 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 
 **Goals:** Steam age, hours and bans, the Faceit profile and its stats, and a verdict with its reasons, in English.
 
-**Non-goals:** proving that someone cheats (a strong new account may be a smurf), history, accounts, demo analysis.
+**Non-goals:** proving that someone cheats (a strong new account may be a smurf), saved history, accounts, demo analysis.
 
 ## Approaches
 
@@ -15,8 +15,10 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 
 ## Parts
 
-- `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws it.
-- `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data. One file, so that it can be
+- `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws the player card and the
+  summary, `tabs.js` the other tabs, `ui.js` holds the shared elements.
+- `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
+  `&view=matches|friends|stats` the data of a tab, loaded when it is first opened. One file, so that it can be
   pasted into the Cloudflare dashboard. It can only look up a player and only answers the page's own address.
 
 ## Rules

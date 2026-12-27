@@ -1,6 +1,8 @@
 import { WORKER_URL } from './config.js';
 import { parsePlayer } from './parse.js';
 import { assess, MIN_MATCHES } from './score.js';
+import { tabs } from './tabs.js';
+import { DAY, age, date, el, panel, plural, tile } from './ui.js';
 
 const VERDICTS = {
   ok: 'Not suspicious',
@@ -9,32 +11,11 @@ const VERDICTS = {
   unknown: 'Not enough data',
 };
 const HIDDEN = 'Hidden';
-const DAY = 24 * 60 * 60 * 1000;
 
 const input = document.querySelector('#player');
 const status = document.querySelector('#status');
 const result = document.querySelector('#result');
 let latest = 0;
-
-/** Text always goes in as text: names come from other people. */
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-function plural(count, unit) {
-  return `${count.toLocaleString('en')} ${unit}${count === 1 ? '' : 's'}`;
-}
-
-function age(time) {
-  const days = Math.floor((Date.now() - time) / DAY);
-  if (days < 60) return plural(days, 'day');
-  if (days < 730) return plural(Math.floor(days / 30.44), 'month');
-  return plural(Math.floor(days / 365.25), 'year');
-}
-
-const date = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' });
 
 function section(title, ...children) {
   return el('section', {}, el('h3', {}, title), ...children);
@@ -86,18 +67,6 @@ function sidebar({ steam, faceit, steamid }) {
     el('nav', {}, ...profileLink('Steam', steamUrl, 'steam'), ...profileLink('Faceit', faceit?.url, 'faceit')));
 }
 
-/** `mark` is [tone, text] or nothing. */
-function tile(name, value, { note = '', mark } = {}) {
-  const node = el('div', { className: `tile ${mark?.[0] ?? ''}` }, el('h4', {}, name), el('p', { className: 'value' }, value));
-  node.append(el('p', { className: 'under' }, el('span', {}, note), ...(mark ? [el('b', {}, mark[1])] : [])));
-  return node;
-}
-
-function panel(eyebrow, title, ...tiles) {
-  return el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, eyebrow), el('h3', {}, title),
-    el('div', { className: 'tiles' }, ...tiles));
-}
-
 function high(value, warn, bad) {
   if (value === null) return undefined;
   if (value >= bad) return ['bad', 'Very high'];
@@ -136,10 +105,12 @@ function render(player) {
   const { steam, faceit, errors } = player;
   const notes = [...errors];
   if (!faceit && !errors.some((text) => text.startsWith('Faceit'))) notes.push('No Faceit account with CS2 found.');
-  result.replaceChildren(sidebar(player), el('div', { className: 'panels' },
+  const summary = [
     ...(steam ? [steamPanel(steam)] : []),
     ...(faceit ? [faceitPanel(faceit)] : []),
-    ...notes.map((text) => el('p', { className: 'panel note' }, text))));
+    ...notes.map((text) => el('p', { className: 'panel note' }, text)),
+  ];
+  result.replaceChildren(sidebar(player), tabs(player, summary));
   result.hidden = false;
 }
 

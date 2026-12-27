@@ -15,11 +15,14 @@ const replies = () => ({
   GetOwnedGames: { response: { games: [{ appid: 10, playtime_forever: 5 }, { appid: 730, playtime_forever: 5130, playtime_2weeks: 600 }] } },
   '/players?': { player_id: 'p1', nickname: 'gabe', faceit_url: 'https://www.faceit.com/{lang}/players/gabe',
     activated_at: '2026-11-01T00:00:00Z', games: { cs2: { skill_level: 10, faceit_elo: 2300 } } },
-  '/stats/cs2': { lifetime: { Matches: '60', 'Average K/D Ratio': '1.9', 'Average Headshots %': '68', 'Win Rate %': '74' } },
+  '/stats/cs2': { lifetime: { Matches: '60', 'Average K/D Ratio': '1.9', 'Average Headshots %': '68', 'Win Rate %': '74' },
+    segments: [
+      { type: 'Map', mode: '5v5', label: 'Mirage', stats: { Matches: '40', 'Win Rate %': '70', 'Average K/D Ratio': '1.8' } },
+      { type: 'Map', mode: '2v2', label: 'Vertigo', stats: { Matches: '3', 'Win Rate %': '33', 'Average K/D Ratio': '1' } }] },
   '/bans': { items: [{ reason: 'smurfing', starts_at: '2026-12-01T00:00:00Z' }] },
 });
 
-async function call(id, table = replies(), origin = ORIGIN) {
+async function call(id, table = replies(), origin = ORIGIN, view = '') {
   const urls = [];
   globalThis.fetch = async (url) => {
     urls.push(String(url));
@@ -27,7 +30,7 @@ async function call(id, table = replies(), origin = ORIGIN) {
     return typeof body === 'number' ? new Response('steam-secret', { status: body }) : Response.json(body);
   };
   const response = await worker.fetch(
-    new Request(`https://w.dev/?id=${encodeURIComponent(id)}`, { headers: origin ? { Origin: origin } : {} }), env);
+    new Request(`https://w.dev/?id=${encodeURIComponent(id)}&view=${view}`, { headers: origin ? { Origin: origin } : {} }), env);
   const text = await response.text();
   assert.ok(!text.includes('secret'), 'keys must not leak');
   return { response, urls, data: JSON.parse(text) };
@@ -44,7 +47,8 @@ test('collects Steam and Faceit data', async () => {
       hours: 86, hours2w: 10, vacBans: 1, gameBans: 0, daysSinceLastBan: 40 },
     faceit: { nickname: 'gabe', url: 'https://www.faceit.com/en/players/gabe', created: Date.UTC(2026, 10, 1),
       level: 10, elo: 2300, matches: 60, kd: 1.9, hs: 68, winrate: 74,
-      bans: [{ reason: 'smurfing', start: Date.UTC(2026, 11, 1) }] },
+      bans: [{ reason: 'smurfing', start: Date.UTC(2026, 11, 1) }],
+      maps: [{ name: 'Mirage', matches: 40, winrate: 70, kd: 1.8 }] },
     errors: [],
   });
 });
@@ -93,3 +97,44 @@ test('rejects bad ids and other sites without calling the APIs', async () => {
     assert.equal(urls.length, 0);
   }
 });
+
+const view = (name, table) => call(ID, { ...replies(), ...table }, ORIGIN, name);
+
+test('matches view lists Faceit matches', async () => {
+  const { data } = await view('matches', { '/games/cs2/stats': { items: [{ stats: {
+    'Match Id': '1-abc', Map: 'de_mirage', Result: '0', Score: '13 / 8', Kills: '20', Deaths: '16', Assists: '4',
+    'K/D Ratio': '1.25', 'Headshots %': '55', ADR: '88.4', 'Match Finished At': 1790000000000 } }] } });
+  assert.deepEqual(data, { matches: [{ id: '1-abc', map: 'de_mirage', win: false, score: '13 / 8', kills: 20, deaths: 16,
+    assists: 4, kd: 1.25, hs: 55, adr: 88.4, date: 1790000000000 }] });
+});
+test('matches view without Faceit is null', async () =>
+  assert.deepEqual((await view('matches', { '/players?': 404 })).data, { matches: null }));
+test('friends view asks for bans in hundreds and puts banned friends first', async () => {
+  const ids = Array.from({ length: 150 }, (_, i) => String(76561197960265729n + BigInt(i)));
+  const { data, urls } = await view('friends', {
+    GetFriendList: { friendslist: { friends: ids.map((steamid) => ({ steamid })) } },
+    GetPlayerSummaries: { response: { players: [{ steamid: ids[0], personaname: 'Clean', avatarmedium: 'a', profileurl: 'u' },
+      { steamid: ids[1], personaname: 'Banned', avatarmedium: 'b', profileurl: 'v' }] } },
+    GetPlayerBans: { players: [{ SteamId: ids[1], NumberOfVACBans: 1, NumberOfGameBans: 0, DaysSinceLastBan: 9 }] } });
+  assert.equal(urls.filter((url) => url.includes('GetPlayerBans')).length, 2);
+  assert.deepEqual(data.friends[0], { name: 'Banned', avatar: 'b', url: 'v', vacBans: 1, gameBans: 0, daysSinceLastBan: 9 });
+  assert.equal(data.friends.at(-1).name, 'Clean');
+});
+test('hidden friends are null', async () =>
+  assert.deepEqual((await view('friends', { GetFriendList: 401 })).data, { friends: null }));
+test('stats view groups weapons and maps', async () => {
+  const stat = (name, value) => ({ name, value });
+  const { data } = await view('stats', { GetUserStatsForGame: { playerstats: { stats: [
+    stat('total_kills', 999), stat('total_kills_headshot', 400), stat('total_kills_ak47', 50), stat('total_shots_ak47', 1000),
+    stat('total_hits_ak47', 160), stat('total_rounds_map_de_dust2', 30), stat('total_wins_map_de_dust2', 18)] } } });
+  assert.deepEqual(data.stats.weapons.ak47, { kills: 50, shots: 1000, hits: 160 });
+  assert.deepEqual(data.stats.maps, { de_dust2: { rounds: 30, wins: 18 } });
+});
+test('hidden stats are null', async () =>
+  assert.deepEqual((await view('stats', { GetUserStatsForGame: 403 })).data, { stats: null }));
+test('a failed view reports the reason', async () => {
+  const { response, data } = await view('friends', { GetFriendList: 500 });
+  assert.equal(response.status, 502);
+  assert.equal(data.error, 'Steam: error 500');
+});
+test('unknown view is rejected', async () => assert.equal((await view('nope')).response.status, 400));
