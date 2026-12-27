@@ -62,6 +62,8 @@ aside nav .faceit { background: var(--accent); border-color: var(--accent); colo
 .panel h3 { font-size: 16px; margin: 4px 0 12px; overflow-wrap: anywhere; }
 .eyebrow { color: var(--accent); }
 .note { color: var(--muted); }
+.note a { color: var(--accent); }
+.note.bad { color: var(--tone); font-weight: 700; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tile { padding: 11px 12px; background: var(--tile); border: 1px solid var(--line); border-radius: 4px; min-width: 0; }
 .tile.ok, .tile.warn, .tile.bad { background: color-mix(in srgb, var(--tone) 6%, var(--tile)); }
@@ -85,6 +87,8 @@ th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--lin
 td a { color: var(--text); font-weight: 700; }
 .win { --tone: #2fdc5a; }
 .loss { --tone: #ff5b55; }
+.tie { --tone: #8a93a5; }
+.banned { margin-left: 6px; padding: 1px 5px; border-radius: 2px; font-size: 11px; color: #160000; background: #ff5b55; }
 tbody tr { background: color-mix(in srgb, var(--tone) 5%, transparent); }
 tbody td:first-child { border-left: 2px solid var(--tone); }
 .result { color: var(--tone); }
@@ -97,6 +101,13 @@ tbody td:first-child { border-left: 2px solid var(--tone); }
 .friend b { color: var(--tone); }
 .friend small { color: var(--muted); }
 
+.stat .picture { margin: -11px -12px 10px; overflow: hidden; border-radius: 3px 3px 0 0; background: #1b1e27; }
+.stat .picture img { display: block; width: 100%; height: 100%; }
+.map { aspect-ratio: 16 / 7; }
+.map img { object-fit: cover; }
+.weapon { height: 96px; }
+.weapon img { object-fit: contain; padding: 6px; }
+.rank { margin-top: 4px; font-size: 15px; font-weight: 700; }
 .stat h4 { color: var(--text); }
 .stat dl { display: flex; gap: 8px; margin-top: 8px; }
 .stat dl div { flex: 1; display: block; padding: 0; border: 0; }

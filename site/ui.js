@@ -21,11 +21,30 @@ export function age(time) {
 export const date = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' });
 
 /** `mark` is [tone, text] or nothing. */
-export function tile(name, value, { note = '', mark } = {}) {
+export function tile(name, value, { note: text = '', mark } = {}) {
   const node = el('div', { className: `tile ${mark?.[0] ?? ''}` }, el('h4', {}, name), el('p', { className: 'value' }, value));
-  node.append(el('p', { className: 'under' }, el('span', {}, note), ...(mark ? [el('b', {}, mark[1])] : [])));
+  if (text || mark) node.append(el('p', { className: 'under' }, el('span', {}, text), ...(mark ? [el('b', {}, mark[1])] : [])));
   return node;
 }
+
+export const note = (text) => el('p', { className: 'panel note' }, text);
+
+/** de_dust2 and Dust2 -> Dust II, cs_office -> Office */
+export function mapName(id) {
+  const name = id.replace(/^[a-z]+_/, '');
+  if (name.toLowerCase() === 'dust2') return 'Dust II';
+  return name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ');
+}
+
+/** An empty frame stays when there is no picture. */
+export function picture(src, className) {
+  const image = el('img', { src, alt: '', loading: 'lazy' });
+  image.addEventListener('error', () => image.remove());
+  return el('div', { className: `picture ${className}` }, image);
+}
+
+export const mapImage = (id) =>
+  picture(`img/maps/${encodeURIComponent(id.replace(/^[a-z]+_/, '').toLowerCase().replaceAll(' ', '_'))}.webp`, 'map');
 
 export function panel(eyebrow, title, ...tiles) {
   return el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, eyebrow), el('h3', {}, title),

@@ -44,3 +44,4 @@ test('hidden Steam data with ordinary play is unknown', () =>
 test('no Faceit is unknown for a new account', () =>
   assert.equal(verdict({ created: ago(60), hours: 85 }, null), 'unknown'));
 test('works when Steam failed', () => assert.equal(verdict(null, {}), 'unknown'));
+test('works without Faceit bans data', () => assert.equal(verdict({}, { bans: null }), 'ok'));

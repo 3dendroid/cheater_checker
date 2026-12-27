@@ -2,7 +2,7 @@ import { WORKER_URL } from './config.js';
 import { parsePlayer } from './parse.js';
 import { assess, MIN_MATCHES } from './score.js';
 import { tabs } from './tabs.js';
-import { DAY, age, date, el, panel, plural, tile } from './ui.js';
+import { DAY, age, date, el, note, panel, plural, tile } from './ui.js';
 
 const VERDICTS = {
   ok: 'Not suspicious',
@@ -59,7 +59,7 @@ function sidebar({ steam, faceit, steamid }) {
     if (steam.vacBans || steam.gameBans) flags.push(['Last ban', `${plural(steam.daysSinceLastBan, 'day')} ago`]);
     flags.push(['Profile visibility', steam.private ? 'Private' : 'Public']);
   }
-  if (faceit) flags.push(['Faceit bans', faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'None']);
+  if (faceit) flags.push(['Faceit bans', !faceit.bans ? 'No data' : faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'None']);
   if (flags.length) card.append(section('Account flags', rows(flags)));
 
   const steamUrl = steam?.url ?? `https://steamcommunity.com/profiles/${steamid}`;
@@ -94,7 +94,7 @@ function faceitPanel(faceit) {
   const mark = (value, warn, bad) => (faceit.matches >= MIN_MATCHES ? high(value, warn, bad) : undefined);
   return panel('Faceit', faceit.nickname,
     tile('ELO', shown(faceit.elo), { note: faceit.level === null ? '' : `Level ${faceit.level}` }),
-    tile('Matches', shown(faceit.matches), { note: faceit.matches < MIN_MATCHES ? 'Too few to judge' : '' }),
+    tile('Matches', shown(faceit.matches), { note: faceit.matches !== null && faceit.matches < MIN_MATCHES ? 'Too few to judge' : '' }),
     tile('Account age', faceit.created ? age(faceit.created) : 'No data', { note: faceit.created ? date(faceit.created) : '' }),
     tile('K/D', shown(faceit.kd), { mark: mark(faceit.kd, 1.5, 1.8) }),
     tile('Win rate', shown(faceit.winrate, '%'), { mark: mark(faceit.winrate, 65, 65) }),
@@ -108,7 +108,7 @@ function render(player) {
   const summary = [
     ...(steam ? [steamPanel(steam)] : []),
     ...(faceit ? [faceitPanel(faceit)] : []),
-    ...notes.map((text) => el('p', { className: 'panel note' }, text)),
+    ...notes.map((text) => note(text)),
   ];
   result.replaceChildren(sidebar(player), tabs(player, summary));
   result.hidden = false;

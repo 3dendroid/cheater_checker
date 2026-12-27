@@ -138,3 +138,28 @@ test('a failed view reports the reason', async () => {
   assert.equal(data.error, 'Steam: error 500');
 });
 test('unknown view is rejected', async () => assert.equal((await view('nope')).response.status, 400));
+
+test('a failed Faceit part keeps the rest of the profile', async () => {
+  const { data } = await call(ID, { ...replies(), '/bans': 500 });
+  assert.equal(data.faceit.level, 10);
+  assert.equal(data.faceit.kd, 1.9);
+  assert.equal(data.faceit.bans, null);
+  assert.deepEqual(data.errors, ['Faceit: error 500']);
+  const noStats = (await call(ID, { ...replies(), '/stats/cs2': 500 })).data;
+  assert.equal(noStats.faceit.matches, null);
+  assert.equal(noStats.faceit.bans.length, 1);
+});
+test('Faceit is asked again after too many requests', async () => {
+  const { data, urls } = await call(ID, { ...replies(), '/bans': 429 });
+  assert.equal(urls.filter((url) => url.includes('/bans')).length, 2);
+  assert.deepEqual(data.errors, ['Faceit: too many requests']);
+});
+test('Leetify data is passed on as it is', async () => {
+  const profile = await view('leetify', { '/v3/profile?': { name: 'gabe', stats: { preaim: 9.1 } } });
+  assert.deepEqual(profile.data, { leetify: { name: 'gabe', stats: { preaim: 9.1 } } });
+  assert.equal(profile.response.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  assert.match(profile.urls[0], new RegExp(`leetify.com/v3/profile\\?steam64_id=${ID}$`));
+  assert.deepEqual((await view('cs2matches', { '/v3/profile/matches?': [{ id: 'm' }] })).data, { cs2matches: [{ id: 'm' }] });
+});
+test('a player unknown to Leetify is null', async () =>
+  assert.deepEqual((await view('leetify', { '/v3/profile?': 404 })).data, { leetify: null }));

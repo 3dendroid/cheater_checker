@@ -22,7 +22,7 @@ export function assess({ steam, faceit }, now = Date.now()) {
     if (steam.daysSinceLastBan < 3 * YEAR) add(30, 'VAC or game ban in the last 3 years');
     else add(15, 'Old VAC or game ban');
   }
-  if (faceit?.bans.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
+  if (faceit?.bans?.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
   const seriousBan = reasons.some((reason) => reason.points >= 30);
 
   if (under(age, 90)) add(5, 'Steam account is under 3 months old');
