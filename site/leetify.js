@@ -41,6 +41,12 @@ const short = (value) => value.toLocaleString('en', { maximumFractionDigits: 2 }
 export const signed = (value) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(2)}`;
 const has = (value) => value !== null && value !== undefined;
 
+function rankBadge(rank) {
+  const name = SKILL_GROUPS[rank] ?? `Rank ${rank}`;
+  const image = SKILL_GROUPS[rank] ? [el('img', { src: `img/ranks/${rank}.webp`, alt: '', width: 80, height: 32, loading: 'lazy' })] : [];
+  return el('p', { className: 'rank' }, ...image, name);
+}
+
 export function credit(steamid) {
   return el('p', { className: 'panel note' }, 'Data Provided by Leetify. ',
     el('a', { href: `https://leetify.com/app/profile/${steamid}`, target: '_blank', rel: 'noopener' }, 'View on Leetify'));
@@ -53,7 +59,7 @@ export function leetifyPanels(profile, steamid) {
 
   const overview = [];
   if (ranks.premier) overview.push(tile('Premier', short(ranks.premier), { note: 'CS Rating' }));
-  if (ranks.wingman) overview.push(tile('Wingman', SKILL_GROUPS[ranks.wingman] ?? String(ranks.wingman)));
+  if (ranks.wingman) overview.push(el('div', { className: 'tile' }, el('h4', {}, 'Wingman'), rankBadge(ranks.wingman)));
   if (has(profile.total_matches)) {
     overview.push(tile('Matches', short(profile.total_matches),
       { note: profile.first_match_date ? `Since ${date(profile.first_match_date)}` : '' }));
@@ -77,6 +83,5 @@ export function competitiveRanks(profile) {
   const ranked = (profile?.ranks?.competitive ?? []).filter((map) => map.rank).sort((a, b) => b.rank - a.rank);
   if (!ranked.length) return [];
   return [panel('Leetify', 'Competitive ranks', ...ranked.map(({ map_name: map, rank }) =>
-    el('div', { className: 'tile stat' }, mapImage(map), el('h4', {}, mapName(map)),
-      el('p', { className: 'rank' }, SKILL_GROUPS[rank] ?? `Rank ${rank}`))))];
+    el('div', { className: 'tile stat' }, mapImage(map), el('h4', {}, mapName(map)), rankBadge(rank))))];
 }

@@ -139,14 +139,16 @@ function weaponsView({ stats }) {
   note('Lifetime totals from Steam, CS:GO included.')];
 }
 
-function mapsView({ stats, ranks }, steamid, faceit) {
+function faceitMapsView(faceit) {
+  const played = (faceit?.maps ?? []).filter((map) => map.matches).sort((a, b) => b.matches - a.matches);
+  if (!played.length) return [note('No Faceit map stats.')];
+  return [panel('Faceit', 'CS2 maps', ...played.map((map) => statCard(mapName(map.name), mapImage(map.name), [
+    ['Matches', count(map.matches)], ['Win rate', map.winrate === null ? '–' : `${map.winrate}%`], ['K/D', count(map.kd)]])))];
+}
+
+function cs2MapsView({ stats, ranks }, steamid) {
   const views = competitiveRanks(ranks);
   if (views.length) views.push(credit(steamid));
-  const played = (faceit?.maps ?? []).filter((map) => map.matches).sort((a, b) => b.matches - a.matches);
-  if (played.length) {
-    views.push(panel('Faceit', 'CS2 maps', ...played.map((map) => statCard(mapName(map.name), mapImage(map.name), [
-      ['Matches', count(map.matches)], ['Win rate', map.winrate === null ? '–' : `${map.winrate}%`], ['K/D', count(map.kd)]]))));
-  }
   const maps = Object.entries(stats?.maps ?? {}).filter(([, map]) => map.rounds).sort(([, a], [, b]) => b.rounds - a.rounds);
   if (maps.length) {
     views.push(panel('Steam', 'Rounds by map', ...maps.map(([id, map]) => statCard(mapName(id), mapImage(id), [
@@ -188,12 +190,13 @@ export function tabs({ steamid, faceit }, summary) {
     Matches: { CS2: [['cs2matches', 'leetify'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
     Friends: [['friends'], friendsView],
     Weapons: [['stats'], weaponsView],
-    Maps: [['stats', 'ranks'], (data) => mapsView(data, steamid, faceit)],
+    Maps: { CS2: [['stats', 'ranks'], (data) => cs2MapsView(data, steamid)], Faceit: [[], () => faceitMapsView(faceit)] },
   };
   const loaded = {};
   const content = el('div', { className: 'panels' });
   let current;
-  let source = 'CS2'; // the tab inside Matches
+  let tab;
+  let source = 'CS2'; // the tab inside Matches and Maps
 
   /** A failed request is forgotten, so that opening the tab again retries it. */
   const get = (view) => (loaded[view] ??= load(steamid, view).catch((error) => {
@@ -205,13 +208,15 @@ export function tabs({ steamid, faceit }, summary) {
   const getRanks = () => get('leetify').catch(() => null);
 
   async function open(name) {
-    const view = name === 'Matches' ? views.Matches[source] : views[name];
+    tab = name;
+    const split = !Array.isArray(views[name]);
+    const view = split ? views[name][source] : views[name];
     const [needs, draw] = view;
     current = view;
     mark(bar, name);
     let before = []; // shown at once, the loaded part is added below
     if (name === 'Summary') before = summary;
-    if (name === 'Matches') {
+    if (split) {
       mark(sources, source);
       before = [sources];
     }
@@ -227,9 +232,9 @@ export function tabs({ steamid, faceit }, summary) {
   }
 
   const bar = tabBar(Object.keys(views), 'Player data', open);
-  const sources = tabBar(Object.keys(views.Matches), 'Match source', (name) => {
+  const sources = tabBar(['CS2', 'Faceit'], 'Data source', (name) => {
     source = name;
-    open('Matches');
+    open(tab);
   });
   sources.classList.add('inner');
   open('Summary');

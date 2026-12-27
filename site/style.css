@@ -110,7 +110,9 @@ tbody td:first-child { border-left: 2px solid var(--tone); }
 .map img { object-fit: cover; }
 .weapon { height: 96px; }
 .weapon img { object-fit: contain; padding: 6px; }
-.rank { margin-top: 4px; font-size: 15px; font-weight: 700; }
+.rank { display: flex; align-items: center; gap: 10px; margin-top: 8px; line-height: 1.25; font-size: 15px; font-weight: 700; }
+.rank img { flex: none; }
+@media (max-width: 600px) { .rank { flex-direction: column; align-items: flex-start; gap: 6px; } }
 .stat h4 { color: var(--text); }
 .stat dl { display: flex; gap: 8px; margin-top: 8px; }
 .stat dl div { flex: 1; display: block; padding: 0; border: 0; }

@@ -51,7 +51,8 @@ The points and thresholds are in `site/score.js`.
 
 ## Credits
 
-Data Provided by [Leetify](https://leetify.com). Map pictures come from [cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons),
+Data Provided by [Leetify](https://leetify.com). Rank icons come from
+[csgo-rank-icons](https://github.com/itzarty/csgo-rank-icons), map pictures from [cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons),
 [csgo_images](https://github.com/realc0mpl3x/csgo_images), [HLstatsX](https://github.com/NomisCZ/hlstatsx-community-edition) and
 [CSGOVetoMap](https://github.com/cedricmillet/CSGOVetoMap), weapon picture addresses from [CSGO-API](https://github.com/ByMykel/CSGO-API).
 The pictures belong to Valve. This project is not affiliated with Valve, Faceit or Leetify.
