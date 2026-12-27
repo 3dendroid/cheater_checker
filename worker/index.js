@@ -1,6 +1,6 @@
 // Cloudflare Worker: keeps the Steam and Faceit keys and returns one player's data.
 // ?id= gives the summary, &view= with a name from VIEWS or LEETIFY_VIEWS gives the data of a tab.
-// Secrets: STEAM_KEY, FACEIT_KEY and optionally LEETIFY_KEY.
+// Secrets: STEAM_KEY, FACEIT_KEY, LEETIFY_KEY.
 
 const ORIGINS = ['https://3dendroid.github.io', 'http://localhost:8000'];
 const STEAM = 'https://api.steampowered.com';
@@ -55,7 +55,8 @@ async function faceit(env, path) {
 
 /** Text, not an object: the match list is large and a free worker has little processor time to parse it. */
 async function leetify(env, path, steamid) {
-  const headers = env.LEETIFY_KEY ? { _leetify_key: env.LEETIFY_KEY } : {};
+  if (!env.LEETIFY_KEY) throw new ApiError('Leetify: LEETIFY_KEY is not set in the worker');
+  const headers = { Authorization: `Bearer ${env.LEETIFY_KEY}`, _leetify_key: env.LEETIFY_KEY };
   return (await get('Leetify', `${LEETIFY}${path}?steam64_id=${steamid}`, headers)).text();
 }
 

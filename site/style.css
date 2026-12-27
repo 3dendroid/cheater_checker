@@ -80,6 +80,9 @@ h4 { color: var(--muted); }
 .tabs button:hover, .tabs button[aria-current=true] { color: var(--text); }
 .tabs button[aria-current=true] { border-color: var(--accent); }
 
+.tabs.inner { justify-self: start; padding: 0 2px; }
+.tabs.inner button { padding: 8px 14px 6px; }
+
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
 th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }

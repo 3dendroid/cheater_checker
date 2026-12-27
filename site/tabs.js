@@ -149,12 +149,23 @@ async function load(steamid, view) {
   return data[view];
 }
 
+function tabBar(names, label, open) {
+  return el('nav', { className: 'tabs', ariaLabel: label }, ...names.map((name) => {
+    const button = el('button', { type: 'button' }, name);
+    button.addEventListener('click', () => open(name));
+    return button;
+  }));
+}
+
+function mark(bar, name) {
+  for (const button of bar.children) button.setAttribute('aria-current', button.textContent === name);
+}
+
 /** Tab bar with the summary open. Other tabs load when they are first opened. */
 export function tabs({ steamid, faceit }, summary) {
   const views = {
     Summary: [['leetify'], ({ leetify }) => leetifyPanels(leetify, steamid)],
-    'CS2 matches': [['cs2matches'], (data) => cs2MatchesView(data, steamid)],
-    'Faceit matches': [['matches'], faceitMatchesView],
+    Matches: { CS2: [['cs2matches'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
     Friends: [['friends'], friendsView],
     Weapons: [['stats'], weaponsView],
     Maps: [['stats', 'ranks'], (data) => mapsView(data, steamid, faceit)],
@@ -162,6 +173,7 @@ export function tabs({ steamid, faceit }, summary) {
   const loaded = {};
   const content = el('div', { className: 'panels' });
   let current;
+  let source = 'CS2'; // the tab inside Matches
 
   /** A failed request is forgotten, so that opening the tab again retries it. */
   const get = (view) => (loaded[view] ??= load(steamid, view).catch((error) => {
@@ -173,26 +185,33 @@ export function tabs({ steamid, faceit }, summary) {
   const getRanks = () => get('leetify').catch(() => null);
 
   async function open(name) {
-    current = name;
-    for (const button of bar.children) button.setAttribute('aria-current', button.textContent === name);
-    const [needs, draw] = views[name];
-    const before = name === 'Summary' ? summary : []; // shown at once, Leetify is added below
+    const view = name === 'Matches' ? views.Matches[source] : views[name];
+    const [needs, draw] = view;
+    current = view;
+    mark(bar, name);
+    let before = []; // shown at once, the loaded part is added below
+    if (name === 'Summary') before = summary;
+    if (name === 'Matches') {
+      mark(sources, source);
+      before = [sources];
+    }
     content.replaceChildren(...before, note('Loading…'));
     let nodes;
     try {
-      const data = await Promise.all(needs.map(async (view) => [view, await (view === 'ranks' ? getRanks() : get(view))]));
+      const data = await Promise.all(needs.map(async (need) => [need, await (need === 'ranks' ? getRanks() : get(need))]));
       nodes = draw(Object.fromEntries(data));
     } catch (error) {
       nodes = [note(error.message)];
     }
-    if (current === name) content.replaceChildren(...before, ...nodes);
+    if (current === view) content.replaceChildren(...before, ...nodes);
   }
 
-  const bar = el('nav', { className: 'tabs', ariaLabel: 'Player data' }, ...Object.keys(views).map((name) => {
-    const button = el('button', { type: 'button' }, name);
-    button.addEventListener('click', () => open(name));
-    return button;
-  }));
+  const bar = tabBar(Object.keys(views), 'Player data', open);
+  const sources = tabBar(Object.keys(views.Matches), 'Match source', (name) => {
+    source = name;
+    open('Matches');
+  });
+  sources.classList.add('inner');
   open('Summary');
   return el('div', { className: 'panels' }, bar, content);
 }

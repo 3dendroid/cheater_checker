@@ -15,8 +15,8 @@
 4. **Сайт.** Settings → Pages → Source: GitHub Actions. После пуша в `main` страница откроется на
    https://3dendroid.github.io/cheater_checker/
 
-Матчи CS2 и показатели прицеливания даёт Leetify. Он работает и без ключа, но с ключом лимит надёжнее: его можно получить на
-https://leetify.com/app/developer и добавить третьим секретом `LEETIFY_KEY`.
+Матчи CS2 и показатели прицеливания даёт Leetify. Ключ можно получить на https://leetify.com/app/developer и добавить третьим
+секретом `LEETIFY_KEY`. Без него остальное работает.
 
 Ключи хранятся только в Cloudflare. Не добавляй их в репозиторий: он открытый.
 
@@ -31,5 +31,7 @@ python3 -m http.server -d site 8000
 
 ## Источники
 
-Data Provided by [Leetify](https://leetify.com). Картинки карт: [cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons), адреса картинок
+Data Provided by [Leetify](https://leetify.com). Картинки карт: [cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons),
+[csgo_images](https://github.com/realc0mpl3x/csgo_images), [HLstatsX](https://github.com/NomisCZ/hlstatsx-community-edition) и
+[CSGOVetoMap](https://github.com/cedricmillet/CSGOVetoMap), адреса картинок
 оружия: [CSGO-API](https://github.com/ByMykel/CSGO-API). Права на картинки принадлежат Valve. Проект не связан с Valve, Faceit и Leetify.

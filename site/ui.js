@@ -29,10 +29,13 @@ export function tile(name, value, { note: text = '', mark } = {}) {
 
 export const note = (text) => el('p', { className: 'panel note' }, text);
 
+const MAP_NAMES = { dust2: 'Dust II', cbble: 'Cobblestone', stmarc: 'St. Marc', shorttrain: 'Short Train', shortdust: 'Short Dust' };
+
 /** de_dust2 and Dust2 -> Dust II, cs_office -> Office */
 export function mapName(id) {
   const name = id.replace(/^[a-z]+_/, '');
-  if (name.toLowerCase() === 'dust2') return 'Dust II';
+  const special = MAP_NAMES[name.toLowerCase()];
+  if (special) return special;
   return name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ');
 }
 

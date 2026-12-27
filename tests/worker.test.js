@@ -4,7 +4,7 @@ import worker from '../worker/index.js';
 
 const ID = '76561197960287930';
 const ORIGIN = 'https://3dendroid.github.io';
-const env = { STEAM_KEY: 'steam-secret', FACEIT_KEY: 'faceit-secret' };
+const env = { STEAM_KEY: 'steam-secret', FACEIT_KEY: 'faceit-secret', LEETIFY_KEY: 'leetify-secret' };
 
 const replies = () => ({
   ResolveVanityURL: { response: { success: 1, steamid: ID } },
@@ -163,3 +163,12 @@ test('Leetify data is passed on as it is', async () => {
 });
 test('a player unknown to Leetify is null', async () =>
   assert.deepEqual((await view('leetify', { '/v3/profile?': 404 })).data, { leetify: null }));
+
+test('a missing Leetify key is named', async () => {
+  const key = env.LEETIFY_KEY;
+  delete env.LEETIFY_KEY;
+  const { data, urls } = await view('leetify', {});
+  env.LEETIFY_KEY = key;
+  assert.equal(data.error, 'Leetify: LEETIFY_KEY is not set in the worker');
+  assert.equal(urls.length, 0);
+});
