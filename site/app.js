@@ -1,8 +1,8 @@
 import { WORKER_URL } from './config.js';
 import { parsePlayer } from './parse.js';
-import { assess, MIN_MATCHES } from './score.js';
+import { assess } from './score.js';
 import { tabs } from './tabs.js';
-import { DAY, age, date, el, note, panel, plural, ring, tile } from './ui.js';
+import { el, plural } from './ui.js';
 
 const VERDICTS = {
   ok: 'Not suspicious',
@@ -10,7 +10,6 @@ const VERDICTS = {
   bad: 'Suspicious',
   unknown: 'Not enough data',
 };
-const HIDDEN = 'Hidden';
 
 const input = document.querySelector('#player');
 const status = document.querySelector('#status');
@@ -68,51 +67,11 @@ function sidebar({ steam, faceit, steamid }) {
     el('nav', {}, ...profileLink('Steam', steamUrl, 'steam'), ...profileLink('Faceit', faceit?.url, 'faceit')));
 }
 
-function high(value, warn, bad) {
-  if (value === null) return undefined;
-  if (value >= bad) return ['bad', 'Very high'];
-  return value >= warn ? ['warn', 'High'] : ['ok', 'Normal'];
-}
-
-function low(value, warn, bad, name) {
-  if (value === null) return undefined;
-  if (value < bad) return ['bad', `Very ${name.toLowerCase()}`];
-  return value < warn ? ['warn', name] : ['ok', 'Normal'];
-}
-
-// The marks use the thresholds of score.js.
-function steamPanel(steam) {
-  const days = steam.created ? (Date.now() - steam.created) / DAY : null;
-  return panel('Steam', 'Account',
-    tile('Account age', steam.created ? age(steam.created) : HIDDEN,
-      { note: steam.created ? date(steam.created) : '', mark: low(days, 365, 90, 'New') }),
-    tile('Hours in CS2', steam.hours === null ? HIDDEN : steam.hours.toLocaleString('en'), { mark: low(steam.hours, 500, 200, 'Low') }),
-    tile('Last 2 weeks', steam.hours2w === null ? 'No data' : `${steam.hours2w} h`));
-}
-
-function faceitPanel(faceit) {
-  const shown = (value, unit = '') => (value === null ? 'No data' : `${value.toLocaleString('en')}${unit}`);
-  const mark = (value, warn, bad) => (faceit.matches >= MIN_MATCHES ? high(value, warn, bad) : undefined);
-  const circle = (value) => (value === null ? undefined : ring(value));
-  return panel('Faceit', faceit.nickname,
-    tile('ELO', shown(faceit.elo), { note: faceit.level === null ? '' : `Level ${faceit.level}` }),
-    tile('Matches', shown(faceit.matches), { note: faceit.matches !== null && faceit.matches < MIN_MATCHES ? 'Too few to judge' : '' }),
-    tile('Account age', faceit.created ? age(faceit.created) : 'No data', { note: faceit.created ? date(faceit.created) : '' }),
-    tile('K/D', shown(faceit.kd), { mark: mark(faceit.kd, 1.5, 1.8) }),
-    tile('Win rate', shown(faceit.winrate, '%'), { mark: mark(faceit.winrate, 65, 65), circle: circle(faceit.winrate) }),
-    tile('Headshots', shown(faceit.hs, '%'), { mark: mark(faceit.hs, 65, 65), circle: circle(faceit.hs) }));
-}
-
 function render(player) {
-  const { steam, faceit, errors } = player;
-  const notes = [...errors];
-  if (!faceit && !errors.some((text) => text.startsWith('Faceit'))) notes.push('No Faceit account with CS2 found.');
-  const summary = [
-    ...(steam ? [steamPanel(steam)] : []),
-    ...(faceit ? [faceitPanel(faceit)] : []),
-    ...notes.map((text) => note(text)),
-  ];
-  result.replaceChildren(sidebar(player), tabs(player, summary));
+  const ranks = el('div', { className: 'ranks' });
+  const side = sidebar(player);
+  side.append(ranks);
+  result.replaceChildren(side, tabs(player, ranks));
   result.hidden = false;
 }
 

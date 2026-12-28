@@ -125,6 +125,11 @@ async function faceitData(env, steamid, errors) {
     kd: number(lifetime['Average K/D Ratio']),
     hs: number(lifetime['Average Headshots %']),
     winrate: number(lifetime['Win Rate %']),
+    wins: number(lifetime.Wins),
+    adr: number(lifetime.ADR),
+    clutches: ['1v1', '1v2'].map((kind) => ({ wins: number(lifetime[`Total ${kind} Wins`]), count: number(lifetime[`Total ${kind} Count`]) })),
+    entry: { wins: number(lifetime['Total Entry Wins']), count: number(lifetime['Total Entry Count']),
+      rounds: number(lifetime['Total Rounds with extended stats']) },
     bans: bans && (bans.items ?? []).map((ban) => ({ reason: ban.reason ?? '', start: Date.parse(ban.starts_at) || null })),
     maps: (stats?.segments ?? []).filter((segment) => segment.type === 'Map' && segment.mode === '5v5').map((segment) => ({
       name: segment.label,
@@ -191,7 +196,10 @@ async function stats(env, steamid) {
     if (map) (maps[map[2]] ??= { rounds: 0, wins: 0 })[map[1]] = value;
     else if (weapon) (weapons[weapon[2]] ??= { kills: 0, shots: 0, hits: 0 })[weapon[1]] = value;
   }
-  return { weapons, maps };
+  const all = Object.fromEntries(reply.playerstats.stats.map(({ name, value }) => [name, value]));
+  const totals = { kills: all.total_kills, deaths: all.total_deaths, headshots: all.total_kills_headshot, damage: all.total_damage_done,
+    rounds: all.total_rounds_played, matches: all.total_matches_played, won: all.total_matches_won };
+  return { weapons, maps, totals };
 }
 
 const leetifyProfile = async (env, steamid) =>

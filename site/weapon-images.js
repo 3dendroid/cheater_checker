@@ -32,3 +32,14 @@ export const WEAPON_IMAGES = {
   m249: `${STEAM}i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJKz2lu_XuWbwcuyMESA4Fdl-4nnpU7iQA3-kKntr3YCoaarbfc_IvHDWWLClb8g5OA7F3y1l0xw6juBzdeoJX6fZ1IoWcciQ-UU8k7vtOr9c-I`,
   negev: `${STEAM}i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJKz2lu_XuWbwcuyMESA4Fdl-4nnpU7iQA3-kKnu-CVe-bz3P6I1caTGDzTFk7gh5rg6Tn3rkBwm4zjSwo3_Ii-fZgIjA8dwELFZrFDmxWhBRARX`,
 };
+
+// Names of the Steam counters. Steam counts some pairs of weapons together.
+export const WEAPONS = {
+  Rifles: { ak47: 'AK-47', m4a1: 'M4A4 / M4A1-S', galilar: 'Galil AR', famas: 'FAMAS', aug: 'AUG', sg556: 'SG 553' },
+  'Sniper rifles': { awp: 'AWP', ssg08: 'SSG 08', g3sg1: 'G3SG1', scar20: 'SCAR-20' },
+  Pistols: { deagle: 'Desert Eagle / R8', hkp2000: 'USP-S / P2000', glock: 'Glock-18', p250: 'P250', elite: 'Dual Berettas',
+    fiveseven: 'Five-SeveN', tec9: 'Tec-9' },
+  SMGs: { mp9: 'MP9', mac10: 'MAC-10', p90: 'P90', mp7: 'MP7', ump45: 'UMP-45', bizon: 'PP-Bizon' },
+  Shotguns: { xm1014: 'XM1014', mag7: 'MAG-7', nova: 'Nova', sawedoff: 'Sawed-Off' },
+  'Machine guns': { m249: 'M249', negev: 'Negev' },
+};

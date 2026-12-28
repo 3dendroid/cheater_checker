@@ -1,7 +1,7 @@
 import { date, el, mapImage, mapName, note, panel, ring, tile } from './ui.js';
 
 // Leetify's own names. Its rules ask to keep them, not to rescale the values and to credit the source.
-const RATINGS = { aim: 'Aim', positioning: 'Positioning', utility: 'Utility' }; // 0 to 100
+const RATINGS = { positioning: 'Positioning', utility: 'Utility' }; // 0 to 100
 const SIGNED_RATINGS = { clutch: 'Clutching', opening: 'Opening duels', ct_leetify: 'CT rating', t_leetify: 'T rating' };
 const STATS = {
   'Aim and movement': {
@@ -41,10 +41,13 @@ const short = (value) => value.toLocaleString('en', { maximumFractionDigits: 2 }
 export const signed = (value) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(2)}`;
 const has = (value) => value !== null && value !== undefined;
 
+const groupName = (rank) => SKILL_GROUPS[rank] ?? `Rank ${rank}`;
+
+export const rankImage = (rank) => (SKILL_GROUPS[rank]
+  ? el('img', { src: `img/ranks/${rank}.webp`, alt: groupName(rank), title: groupName(rank), width: 80, height: 32 }) : groupName(rank));
+
 function rankBadge(rank) {
-  const name = SKILL_GROUPS[rank] ?? `Rank ${rank}`;
-  const image = SKILL_GROUPS[rank] ? [el('img', { src: `img/ranks/${rank}.webp`, alt: '', width: 80, height: 32, loading: 'lazy' })] : [];
-  return el('p', { className: 'rank' }, ...image, name);
+  return el('p', { className: 'rank' }, ...(SKILL_GROUPS[rank] ? [rankImage(rank)] : []), groupName(rank));
 }
 
 export function credit(steamid) {
@@ -58,13 +61,6 @@ export function leetifyPanels(profile, steamid) {
   const { ranks = {}, rating = {}, stats = {}, bans = [] } = profile;
 
   const overview = [];
-  if (ranks.premier) overview.push(tile('Premier', short(ranks.premier), { note: 'CS Rating' }));
-  if (ranks.wingman) overview.push(el('div', { className: 'tile' }, el('h4', {}, 'Wingman'), rankBadge(ranks.wingman)));
-  if (has(profile.total_matches)) {
-    overview.push(tile('Matches', short(profile.total_matches),
-      { note: profile.first_match_date ? `Since ${date(profile.first_match_date)}` : '' }));
-  }
-  if (has(profile.winrate)) overview.push(tile('Win rate', `${short(profile.winrate * 100)}%`, { note: 'Recent matches', circle: ring(profile.winrate * 100) }));
   for (const [key, name] of Object.entries(RATINGS)) if (has(rating[key])) overview.push(tile(name, short(rating[key]), { note: 'Out of 100', circle: ring(rating[key]) }));
   for (const [key, name] of Object.entries(SIGNED_RATINGS)) if (has(rating[key])) overview.push(tile(name, signed(rating[key]), { note: '0 is average' }));
 

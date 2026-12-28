@@ -1,19 +1,9 @@
 import { compareView } from './compare.js';
 import { WORKER_URL } from './config.js';
-import { competitiveRanks, credit, leetifyPanels, signed } from './leetify.js';
+import { dashboard, ranksCard } from './dashboard.js';
+import { competitiveRanks, credit, signed } from './leetify.js';
 import { date, el, mapImage, mapName, note, panel, picture, plural } from './ui.js';
-import { WEAPON_IMAGES } from './weapon-images.js';
-
-// Names of the Steam counters. Steam counts some pairs of weapons together.
-const WEAPONS = {
-  Rifles: { ak47: 'AK-47', m4a1: 'M4A4 / M4A1-S', galilar: 'Galil AR', famas: 'FAMAS', aug: 'AUG', sg556: 'SG 553' },
-  'Sniper rifles': { awp: 'AWP', ssg08: 'SSG 08', g3sg1: 'G3SG1', scar20: 'SCAR-20' },
-  Pistols: { deagle: 'Desert Eagle / R8', hkp2000: 'USP-S / P2000', glock: 'Glock-18', p250: 'P250', elite: 'Dual Berettas',
-    fiveseven: 'Five-SeveN', tec9: 'Tec-9' },
-  SMGs: { mp9: 'MP9', mac10: 'MAC-10', p90: 'P90', mp7: 'MP7', ump45: 'UMP-45', bizon: 'PP-Bizon' },
-  Shotguns: { xm1014: 'XM1014', mag7: 'MAG-7', nova: 'Nova', sawedoff: 'Sawed-Off' },
-  'Machine guns': { m249: 'M249', negev: 'Negev' },
-};
+import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const count = (value) => (value === null || value === undefined ? '–' : value.toLocaleString('en', { maximumFractionDigits: 2 }));
 const percent = (part, whole) => (whole ? `${((part / whole) * 100).toFixed(1)}%` : '–');
@@ -202,10 +192,10 @@ function mark(bar, name) {
   for (const button of bar.children) button.setAttribute('aria-current', button.textContent === name);
 }
 
-/** Tab bar with the summary open. Other tabs load when they are first opened. */
-export function tabs({ steamid, faceit }, summary) {
+/** Tab bar with the summary open. Other tabs load when they are first opened. `ranks` is the place for the ranks in the side card. */
+export function tabs(player, ranks) {
+  const { steamid, faceit } = player;
   const views = {
-    Summary: [['leetify'], ({ leetify }) => leetifyPanels(leetify, steamid)],
     Matches: { CS2: [['cs2matches', 'leetify'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
     Compare: [['lobby'], (data) => compareView(data, steamid)],
     Teammates: [['teammates'], (data) => teammatesView(data, steamid)],
@@ -228,19 +218,37 @@ export function tabs({ steamid, faceit }, summary) {
   // The other maps are worth showing when Leetify fails.
   const getRanks = () => get('leetify').catch(() => null);
 
+  /** Shows what is known at once and adds each answer when it comes. */
+  function openSummary() {
+    const answers = {};
+    current = 'Summary';
+    mark(bar, current);
+    const draw = () => {
+      if (current === 'Summary') content.replaceChildren(...dashboard(player, answers));
+    };
+    for (const need of ['leetify', 'stats']) {
+      get(need).catch((error) => error).then((answer) => {
+        answers[need] = answer;
+        if (need === 'leetify' && !(answer instanceof Error)) ranks.replaceChildren(...ranksCard(faceit, answer));
+        draw();
+      });
+    }
+    draw();
+  }
+
   async function open(name) {
+    if (name === 'Summary') {
+      openSummary();
+      return;
+    }
     tab = name;
     const split = !Array.isArray(views[name]);
     const view = split ? views[name][source] : views[name];
     const [needs, draw] = view;
     current = view;
     mark(bar, name);
-    let before = []; // shown at once, the loaded part is added below
-    if (name === 'Summary') before = summary;
-    if (split) {
-      mark(sources, source);
-      before = [sources];
-    }
+    const before = split ? [sources] : [];
+    if (split) mark(sources, source);
     content.replaceChildren(...before, note('Loading…'));
     let nodes;
     try {
@@ -252,12 +260,13 @@ export function tabs({ steamid, faceit }, summary) {
     if (current === view) content.replaceChildren(...before, ...nodes);
   }
 
-  const bar = tabBar(Object.keys(views), 'Player data', open);
+  const bar = tabBar(['Summary', ...Object.keys(views)], 'Player data', open);
   const sources = tabBar(['CS2', 'Faceit'], 'Data source', (name) => {
     source = name;
     open(tab);
   });
   sources.classList.add('inner');
+  ranks.replaceChildren(...ranksCard(faceit, null));
   open('Summary');
   return el('div', { className: 'panels' }, bar, content);
 }

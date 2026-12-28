@@ -16,7 +16,9 @@ const replies = () => ({
   GetOwnedGames: { response: { games: [{ appid: 10, playtime_forever: 5 }, { appid: 730, playtime_forever: 5130, playtime_2weeks: 600 }] } },
   '/players?': { player_id: 'p1', nickname: 'gabe', faceit_url: 'https://www.faceit.com/{lang}/players/gabe',
     activated_at: '2026-11-01T00:00:00Z', games: { cs2: { skill_level: 10, faceit_elo: 2300 } } },
-  '/stats/cs2': { lifetime: { Matches: '60', 'Average K/D Ratio': '1.9', 'Average Headshots %': '68', 'Win Rate %': '74' },
+  '/stats/cs2': { lifetime: { Matches: '60', 'Average K/D Ratio': '1.9', 'Average Headshots %': '68', 'Win Rate %': '74', Wins: '44', ADR: '91.5',
+    'Total 1v1 Wins': '6', 'Total 1v1 Count': '10', 'Total 1v2 Wins': '2', 'Total 1v2 Count': '9',
+    'Total Entry Wins': '30', 'Total Entry Count': '50', 'Total Rounds with extended stats': '400' },
     segments: [
       { type: 'Map', mode: '5v5', label: 'Mirage', stats: { Matches: '40', 'Win Rate %': '70', 'Average K/D Ratio': '1.8' } },
       { type: 'Map', mode: '2v2', label: 'Vertigo', stats: { Matches: '3', 'Win Rate %': '33', 'Average K/D Ratio': '1' } }] },
@@ -48,6 +50,7 @@ test('collects Steam and Faceit data', async () => {
       hours: 86, hours2w: 10, vacBans: 1, gameBans: 0, daysSinceLastBan: 40 },
     faceit: { nickname: 'gabe', url: 'https://www.faceit.com/en/players/gabe', created: Date.UTC(2026, 10, 1),
       level: 10, elo: 2300, matches: 60, kd: 1.9, hs: 68, winrate: 74,
+      wins: 44, adr: 91.5, clutches: [{ wins: 6, count: 10 }, { wins: 2, count: 9 }], entry: { wins: 30, count: 50, rounds: 400 },
       bans: [{ reason: 'smurfing', start: Date.UTC(2026, 11, 1) }],
       maps: [{ name: 'Mirage', matches: 40, winrate: 70, kd: 1.8 }] },
     errors: [],
@@ -130,6 +133,8 @@ test('stats view groups weapons and maps', async () => {
     stat('total_hits_ak47', 160), stat('total_rounds_map_de_dust2', 30), stat('total_wins_map_de_dust2', 18)] } } });
   assert.deepEqual(data.stats.weapons.ak47, { kills: 50, shots: 1000, hits: 160 });
   assert.deepEqual(data.stats.maps, { de_dust2: { rounds: 30, wins: 18 } });
+  assert.equal(data.stats.totals.kills, 999);
+  assert.equal(data.stats.totals.headshots, 400);
 });
 test('hidden stats are null', async () =>
   assert.deepEqual((await view('stats', { GetUserStatsForGame: 403 })).data, { stats: null }));
