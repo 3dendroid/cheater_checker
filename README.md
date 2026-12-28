@@ -11,7 +11,7 @@ The verdict is a rough estimate, not proof of cheating: a strong new account may
 
 | Tab | Data | Source |
 |---|---|---|
-| Summary | Score with its reasons, account, ranks, charts of K/D, aim, win rate, ADR, clutches, maps and weapons | Steam, Faceit, Leetify |
+| Summary | Score with its reasons, account, ranks, charts of K/D, aim, form by match, win rate, ADR, clutches, maps and weapons | Steam, Faceit, Leetify |
 | Matches | Recent CS2 matches (Premier, Competitive, Wingman) and Faceit matches | Leetify, Faceit |
 | Compare | Aim, kills, trades and utility against the other players of the last 8 matches | Leetify |
 | Teammates | Recent teammates with their bans, Premier rating and aim | Leetify, Steam |
@@ -24,18 +24,29 @@ It accepts `7656119…`, `STEAM_1:0:…`, `[U:1:…]`, a profile link and the na
 A link can open a player at once, with any of these after `?player=`:
 `https://3dendroid.github.io/cheater_checker/?player=https://steamcommunity.com/profiles/7656119…`
 
-To check the Steam profile you are looking at, save a bookmark with this address and click it on the profile page:
-
-```
-javascript:location.href='https://3dendroid.github.io/cheater_checker/?player='+encodeURIComponent(location.href)
-```
+To check the Steam profile you are looking at, drag the button *Check CS2 player* from the start page to the bookmarks bar and click it
+on the profile page.
 
 Players can hide their hours, friends and stats on Steam, and Leetify does not know every player. The page says so when data is missing.
-Leetify stats do not change the score.
 
-The score goes from 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable, from 60 suspicious. Any VAC or game ban,
-or 10 different people writing about cheats in the profile comments, gives at least 30, whatever the age of the account. The comments are
-found by keywords among the last 100, if the player leaves them open. Good players are accused too, so the page shows the comments.
+### Score
+
+From 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable, from 60 suspicious.
+
+- Strong play on Faceit, in Premier or by Leetify aim counts when the Steam account is new or has few hours.
+- Any VAC or game ban, a Faceit ban for cheating, or 10 different people writing about cheats in the profile comments in the last 2 years
+  gives at least 30, whatever the age of the account. Older comments weigh less.
+- The last 10 matches are compared with the older ones: a sudden improvement in at least two of Leetify Rating, hits to the head,
+  time to damage and preaim adds points.
+- Banned friends and recent teammates add a little.
+- An old account and many hours lower the score.
+
+The comments are found by keywords among the last 100, if the player leaves them open. Good players are accused too, so the page shows them.
+
+### Several players and history
+
+Paste up to 10 links or SteamIDs at once to get a table with the most suspicious player first. The start page lists the players you
+checked, with your notes, and tells who was banned after your check. The history is stored only in your browser.
 
 ## How it works
 

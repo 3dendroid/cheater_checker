@@ -101,6 +101,7 @@ async function steamData(env, steamid) {
   };
 }
 
+const RECENT = 2 * 365 * 24 * 60 * 60 * 1000;
 const ACCOUNT_BASE = 76561197960265728n;
 // Tested on lower case text with every repeated letter reduced to one: "Wallhack" is "walhack", "cheeeter" is "cheter".
 const WORD_START = '(?<![\\p{L}\\d])';
@@ -138,10 +139,12 @@ async function cheatingComments(steamid) {
     text: plainText(html.match(/id="comment_content_\d+">([\s\S]*?)<\/div>/)?.[1] ?? ''),
   }));
   const found = comments.filter(({ author, text }) => author !== owner && accusesOfCheating(text));
+  const people = (list) => new Set(list.map((comment) => comment.author)).size; // one person may write many times
   return {
     total: page.total_count ?? comments.length,
     checked: comments.length,
-    authors: new Set(found.map((comment) => comment.author)).size, // one person may write many times
+    authors: people(found),
+    recent: people(found.filter(({ time }) => Date.now() - time < RECENT)),
     quotes: found.slice(0, 5).map(({ text, time }) => ({ text: text.slice(0, 200), time })),
   };
 }
@@ -301,6 +304,13 @@ async function headshots(env, steamid, from) {
   return Object.fromEntries(found.flat());
 }
 
+/** Bans of up to 100 players by SteamID. */
+async function bans(env, steamids) {
+  const { players } = await steam(env, 'ISteamUser/GetPlayerBans/v1', { steamids: steamids.join(',') });
+  return Object.fromEntries(players.map((ban) => [ban.SteamId,
+    { vacBans: ban.NumberOfVACBans, gameBans: ban.NumberOfGameBans, daysSinceLastBan: ban.DaysSinceLastBan }]));
+}
+
 const VIEWS = { matches, friends, stats, teammates, lobby, headshots };
 const LEETIFY_VIEWS = { leetify: '/v3/profile', cs2matches: '/v3/profile/matches' };
 
@@ -336,6 +346,15 @@ export default {
     const params = new URL(request.url).searchParams;
     const id = params.get('id') ?? '';
     const view = params.get('view');
+    const steamids = params.get('bans')?.split(',');
+    if (steamids) {
+      if (steamids.length > 100 || !steamids.every((one) => STEAMID.test(one))) return reply({ error: 'These are not SteamIDs' }, 400);
+      try {
+        return reply({ bans: await bans(env, steamids) });
+      } catch (error) {
+        return reply({ error: error instanceof ApiError ? error.message : 'Internal error' }, 502);
+      }
+    }
     if (!/^[\w-]{2,32}$/.test(id)) return reply({ error: 'This is not a SteamID' }, 400);
     const known = Object.hasOwn(VIEWS, view) || Object.hasOwn(LEETIFY_VIEWS, view);
     if (view && (!known || !STEAMID.test(id))) return reply({ error: 'Unknown request' }, 400);

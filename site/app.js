@@ -1,19 +1,17 @@
+import { EVIDENCE, gather, known, loader, loadPlayer } from './api.js';
 import { WORKER_URL } from './config.js';
-import { parsePlayer } from './parse.js';
+import { ranksCard } from './dashboard.js';
+import { historyView, noteOf, remember, setNote } from './history.js';
+import { parsePlayers } from './parse.js';
 import { assess, BAD_FROM, WARN_FROM } from './score.js';
 import { tabs } from './tabs.js';
-import { el, plural } from './ui.js';
-
-const VERDICTS = {
-  ok: 'Not suspicious',
-  warn: 'Questionable',
-  bad: 'Suspicious',
-  unknown: 'Not enough data',
-};
+import { teamView } from './team.js';
+import { avatar, el, plural, showTips, VERDICTS } from './ui.js';
 
 const input = document.querySelector('#player');
 const status = document.querySelector('#status');
 const result = document.querySelector('#result');
+const home = document.querySelector('#home');
 let latest = 0;
 
 function section(title, ...children) {
@@ -37,8 +35,8 @@ function scale(score) {
     return node;
   };
   const line = el('div', { className: 'line-100' }, at(el('i'), score));
-  line.style.setProperty('--warn', `${WARN_FROM}%`);
-  line.style.setProperty('--bad', `${BAD_FROM}%`);
+  line.style.setProperty('--from-warn', `${WARN_FROM}%`);
+  line.style.setProperty('--from-bad', `${BAD_FROM}%`);
   return el('div', { className: 'scale' }, line,
     el('div', { className: 'marks' }, ...[0, WARN_FROM, BAD_FROM, 100].map((value) => at(el('span', {}, value), value))),
     el('p', { className: 'caption' }, '0: nothing suspicious, 100: very suspicious'),
@@ -46,20 +44,17 @@ function scale(score) {
 }
 
 /** Player, score, reasons and bans. */
-function sidebar({ steam, faceit, comments, errors, steamid }) {
-  const { verdict, score, reasons } = assess({ steam, faceit, comments });
+function verdictCard({ steam, faceit, comments, errors, steamid }, { verdict, score, reasons }, loading) {
   const unknown = verdict === 'unknown';
-
-  const player = el('header', { className: 'player' });
-  if (steam?.avatar?.startsWith('https://')) player.append(el('img', { src: steam.avatar, alt: '', width: 76, height: 76 }));
-  player.append(el('div', {},
+  const player = el('header', { className: 'player' }, ...avatar(steam?.avatar, 76), el('div', {},
     el('h2', {}, steam?.name ?? faceit?.nickname ?? steamid),
     el('p', {}, steam?.created ? `Since ${new Date(steam.created).getFullYear()}` : 'Creation date hidden')));
 
   const card = el('div', { className: `verdict ${verdict}` }, player,
     el('p', { className: 'score' }, unknown ? '?' : String(score), el('small', {}, unknown ? '' : '/100')),
     el('p', { className: 'label' }, VERDICTS[verdict]),
-    unknown ? el('p', { className: 'caption' }, 'Too little is public to judge') : scale(score));
+    unknown ? el('p', { className: 'caption' }, 'Too little is public to judge') : scale(score),
+    ...(loading ? [el('p', { className: 'caption' }, 'Checking Leetify and friends…')] : []));
 
   if (reasons.length) {
     card.append(section('Breakdown', rows(reasons.map(({ points, text }) => [text, points > 0 ? `+${points}` : `−${-points}`]))));
@@ -75,25 +70,46 @@ function sidebar({ steam, faceit, comments, errors, steamid }) {
   }
   if (faceit) flags.push(['Faceit bans', !faceit.bans ? 'No data' : faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'None']);
   if (flags.length) card.append(section('Account flags', rows(flags)));
+  return card;
+}
 
-  const steamUrl = steam?.url ?? `https://steamcommunity.com/profiles/${steamid}`;
-  return el('aside', {}, card,
-    el('nav', {}, ...profileLink('Steam', steamUrl, 'steam'), ...profileLink('Faceit', faceit?.url, 'faceit')));
+function noteBox(steamid) {
+  const text = el('textarea', { id: 'note', rows: 2, maxLength: 200, value: noteOf(steamid), placeholder: 'Only you see it, in this browser' });
+  text.addEventListener('change', () => setNote(steamid, text.value.trim()));
+  return el('div', { className: 'own' }, el('label', { htmlFor: 'note' }, 'Your note'), text);
 }
 
 function render(player) {
+  const { steam, faceit, steamid } = player;
+  const answers = {};
+  const get = loader(steamid);
+  const card = el('div');
   const ranks = el('div', { className: 'ranks' });
-  const side = sidebar(player);
-  side.append(ranks);
-  result.replaceChildren(side, tabs(player, ranks));
-  result.hidden = false;
+
+  function drawSide() {
+    const judged = assess({ ...player, ...known(answers) });
+    remember(player, judged);
+    card.replaceChildren(verdictCard(player, judged, EVIDENCE.some((need) => answers[need] === undefined)));
+    ranks.replaceChildren(...ranksCard(faceit, known(answers).leetify));
+  }
+  drawSide();
+
+  const view = tabs(player, get, answers, () => gather(get, answers, [...EVIDENCE, 'stats'], () => {
+    drawSide();
+    view.update();
+  }));
+  result.replaceChildren(el('aside', {}, card,
+    el('nav', {}, ...profileLink('Steam', steam?.url ?? `https://steamcommunity.com/profiles/${steamid}`, 'steam'),
+      ...profileLink('Faceit', faceit?.url, 'faceit')), ranks, noteBox(steamid)), view.node);
+  result.className = 'one';
 }
 
 async function check() {
   const request = ++latest; // a slow earlier answer must not replace a newer one
   result.hidden = true;
-  const id = parsePlayer(input.value);
-  if (!id) {
+  home.hidden = true;
+  const ids = parsePlayers(input.value);
+  if (!ids.length) {
     status.textContent = 'This is not a SteamID. Use the number, STEAM_1:…, [U:1:…] or a profile link.';
     return;
   }
@@ -101,17 +117,36 @@ async function check() {
     status.textContent = 'The server address is missing in config.js.';
     return;
   }
-  history.replaceState(null, '', `?player=${encodeURIComponent(id)}`); // the address can be shared or reloaded
+  history.replaceState(null, '', `?player=${ids.join()}`); // the address can be shared or reloaded
+  if (ids.length > 1) {
+    status.textContent = '';
+    result.replaceChildren(teamView(ids));
+    result.className = '';
+    result.hidden = false;
+    return;
+  }
   status.textContent = 'Checking…';
   try {
-    const response = await fetch(`${WORKER_URL}?id=${encodeURIComponent(id)}`);
-    const data = await response.json();
+    const player = await loadPlayer(ids[0]);
     if (request !== latest) return;
-    status.textContent = data.error ?? '';
-    if (!data.error) render(data);
-  } catch {
-    if (request === latest) status.textContent = 'The check server is not responding.';
+    status.textContent = '';
+    render(player);
+    result.hidden = false;
+  } catch (error) {
+    if (request === latest) status.textContent = error.message;
   }
+}
+
+/** A bookmark that opens the check of the Steam profile in the current tab. */
+function bookmark() {
+  const page = new URL('.', location.href).href;
+  const link = el('a', { className: 'bookmark', href: `javascript:void open('${page}?player='+encodeURIComponent(location.href))` }, 'Check CS2 player');
+  const text = el('span', {}, 'Drag this button to the bookmarks bar. On a Steam profile, a click on it opens the check.');
+  link.addEventListener('click', (event) => {
+    event.preventDefault(); // here it would check this page
+    text.textContent = 'Do not click it here: drag it to the bookmarks bar (Ctrl+Shift+B shows the bar), then click it on a Steam profile.';
+  });
+  return el('div', { className: 'panel note more' }, text, link);
 }
 
 document.querySelector('#form').addEventListener('submit', (event) => {
@@ -119,13 +154,23 @@ document.querySelector('#form').addEventListener('submit', (event) => {
   check();
 });
 input.addEventListener('focus', () => input.select()); // the next paste replaces the old player
-input.addEventListener('paste', () => setTimeout(() => {
-  check();
-  input.select();
-}));
+input.addEventListener('paste', (event) => {
+  const text = event.clipboardData.getData('text');
+  if (/\n/.test(text.trim())) { // the field would glue the lines together
+    event.preventDefault();
+    input.value = text.replace(/\s+/g, ' ').trim();
+  }
+  setTimeout(() => {
+    check();
+    input.select();
+  });
+});
+showTips();
 
 const linked = new URLSearchParams(location.search).get('player');
 if (linked) {
   input.value = linked;
   check();
+} else {
+  home.append(historyView(), bookmark());
 }

@@ -214,10 +214,11 @@ test('teammates and lobby of a player unknown to Leetify are null', async () => 
   for (const name of ['teammates', 'lobby']) assert.deepEqual((await view(name, { '/v3/profile?': 404 })).data, { [name]: null });
 });
 
+const WRITTEN = Math.floor(Date.now() / 1000) - 86400;
 const comment = (author, text) => `<div data-panel="{}" class="commentthread_comment responsive_body_text   " id="comment_1" style="">
   <a href="https://steamcommunity.com/profiles/1" data-miniprofile="${author}"><img src="a.jpg"></a>
   <a class="commentthread_author_link" data-miniprofile="${author}"><bdi>cheater</bdi></a>
-  <div class="commentthread_comment_timestamp" data-timestamp="1765763214">Dec 14</div>
+  <div class="commentthread_comment_timestamp" data-timestamp="${WRITTEN}">Dec 14</div>
   <div class="commentthread_comment_text" id="comment_content_1">
     ${text}   </div></div>`;
 const comments = async (...list) => (await call(ID, { ...replies(), '/comment/Profile/': {
@@ -226,8 +227,8 @@ const comments = async (...list) => (await call(ID, { ...replies(), '/comment/Pr
 test('counts the people who write about cheats, not their comments', async () => {
   const owner = String(BigInt(ID) - 76561197960265728n);
   assert.deepEqual(await comments([5, '-rep cheater &amp; <b>wh</b><br>'], [5, 'CHEATER'], [6, 'hi'], [owner, 'i am a cheater']), {
-    total: 150, checked: 4, authors: 1,
-    quotes: [{ text: '-rep cheater & wh', time: 1765763214000 }, { text: 'CHEATER', time: 1765763214000 }] });
+    total: 150, checked: 4, authors: 1, recent: 1,
+    quotes: [{ text: '-rep cheater & wh', time: WRITTEN * 1000 }, { text: 'CHEATER', time: WRITTEN * 1000 }] });
 });
 test('finds comments about cheats in real wording', async () => {
   const yes = ['-rep cheats', 'cheather', '-rep cheeetiiiii', '-rep wh aimlock', 'nice wh', 'walling on cs2', '-REP walhack', '-rep wallhacker',
@@ -241,4 +242,30 @@ test('failed comments keep the rest', async () => {
   const { data } = await call(ID, { ...replies(), '/comment/Profile/': 429 });
   assert.equal(data.steam.name, 'Rabscuttle');
   assert.deepEqual(data.errors, ['Steam comments: too many requests']);
+});
+test('counts old accusations apart', async () => {
+  const old = comment(7, 'cheater').replace(String(WRITTEN), '1500000000');
+  const { data } = await call(ID, { ...replies(), '/comment/Profile/': { success: true, comments_html: old + comment(8, 'wh') } });
+  assert.deepEqual([data.comments.authors, data.comments.recent], [2, 1]);
+});
+const banList = async (ids, table = {}) => {
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    return typeof table === 'number' ? new Response('steam-secret', { status: table }) : Response.json(table);
+  };
+  const response = await worker.fetch(new Request(`https://w.dev/?bans=${ids}`, { headers: { Origin: ORIGIN } }), env);
+  return { status: response.status, data: await response.json(), urls };
+};
+test('bans of several players', async () => {
+  const { data, urls } = await banList(`${ID},76561198190537973`, { players: [{ SteamId: ID, NumberOfVACBans: 1, NumberOfGameBans: 2, DaysSinceLastBan: 3 }] });
+  assert.deepEqual(data, { bans: { [ID]: { vacBans: 1, gameBans: 2, daysSinceLastBan: 3 } } });
+  assert.equal(urls.length, 1);
+});
+test('bans rejects other text and too many players', async () => {
+  for (const ids of ['', 'abc', `${ID},x`, Array(101).fill(ID).join(',')]) {
+    const { status, urls } = await banList(ids);
+    assert.deepEqual([status, urls.length], [400, 0]);
+  }
+  assert.deepEqual((await banList(ID, 429)).data, { error: 'Steam: too many requests' });
 });

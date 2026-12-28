@@ -1,8 +1,8 @@
+import { load } from './api.js';
 import { compareView } from './compare.js';
-import { WORKER_URL } from './config.js';
-import { dashboard, ranksCard } from './dashboard.js';
+import { dashboard } from './dashboard.js';
 import { competitiveRanks, credit, signed } from './leetify.js';
-import { date, el, mapImage, mapName, note, OLD_SERVER, panel, picture, plural } from './ui.js';
+import { date, el, mapImage, mapName, note, panel, picture, plural } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const count = (value) => (value === null || value === undefined ? '–' : value.toLocaleString('en', { maximumFractionDigits: 2 }));
@@ -209,18 +209,6 @@ function cs2MapsView({ stats, ranks }, steamid) {
   return views.length ? views : [note('No map stats.')];
 }
 
-async function load(steamid, view, from = 0) {
-  let data;
-  try {
-    data = await (await fetch(`${WORKER_URL}?id=${steamid}&view=${view}${from ? `&from=${from}` : ''}`)).json();
-  } catch {
-    throw new Error('The check server is not responding.');
-  }
-  if (data.error && data.error !== 'Unknown request') throw new Error(data.error);
-  if (!(view in data)) throw new Error(OLD_SERVER);
-  return data[view];
-}
-
 function tabBar(names, label, open) {
   return el('nav', { className: 'tabs', ariaLabel: label }, ...names.map((name) => {
     const button = el('button', { type: 'button' }, name);
@@ -233,8 +221,11 @@ function mark(bar, name) {
   for (const button of bar.children) button.setAttribute('aria-current', button.textContent === name);
 }
 
-/** Tab bar with the summary open. Other tabs load when they are first opened. `ranks` is the place for the ranks in the side card. */
-export function tabs(player, ranks) {
+/**
+ * Tab bar with the summary open. Other tabs load with `get` when they are first opened.
+ * `answers` are for the summary, `gather` asks for the missing ones and `update` draws what has come.
+ */
+export function tabs(player, get, answers, gather) {
   const { steamid, faceit } = player;
   const views = {
     Matches: { CS2: [['cs2matches', 'leetify'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
@@ -244,42 +235,24 @@ export function tabs(player, ranks) {
     Weapons: [['stats'], weaponsView],
     Maps: { CS2: [['stats', 'ranks'], (data) => cs2MapsView(data, steamid)], Faceit: [[], () => faceitMapsView(faceit)] },
   };
-  const loaded = {};
   const content = el('div', { className: 'panels' });
   let current;
   let tab;
   let source = 'CS2'; // the tab inside Matches and Maps
 
-  /** A failed request is forgotten, so that opening the tab again retries it. */
-  const get = (view) => (loaded[view] ??= load(steamid, view).catch((error) => {
-    delete loaded[view];
-    throw error;
-  }));
-
   // The other maps are worth showing when Leetify fails.
   const getRanks = () => get('leetify').catch(() => null);
 
-  /** Shows what is known at once and adds each answer when it comes. */
-  function openSummary() {
-    const answers = {};
-    current = 'Summary';
-    mark(bar, current);
-    const draw = () => {
-      if (current === 'Summary') content.replaceChildren(...dashboard(player, answers));
-    };
-    for (const need of ['leetify', 'stats']) {
-      get(need).catch((error) => error).then((answer) => {
-        answers[need] = answer;
-        if (need === 'leetify' && !(answer instanceof Error)) ranks.replaceChildren(...ranksCard(faceit, answer));
-        draw();
-      });
-    }
-    draw();
-  }
+  const update = () => {
+    if (current === 'Summary') content.replaceChildren(...dashboard(player, answers));
+  };
 
   async function open(name) {
     if (name === 'Summary') {
-      openSummary();
+      current = name;
+      mark(bar, name);
+      update();
+      gather();
       return;
     }
     tab = name;
@@ -307,7 +280,6 @@ export function tabs(player, ranks) {
     open(tab);
   });
   sources.classList.add('inner');
-  ranks.replaceChildren(...ranksCard(faceit, null));
-  open('Summary');
-  return el('div', { className: 'panels' }, bar, content);
+  setTimeout(() => open('Summary')); // `gather` needs the returned value
+  return { node: el('div', { className: 'panels' }, bar, content), update };
 }

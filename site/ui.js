@@ -1,4 +1,5 @@
 export const OLD_SERVER = 'The check server runs an old version. Paste worker/index.js into Cloudflare again.';
+export const VERDICTS = { ok: 'Not suspicious', warn: 'Questionable', bad: 'Suspicious', unknown: 'Not enough data' };
 export const DAY = 24 * 60 * 60 * 1000;
 
 /** Text always goes in as text: names come from other people. */
@@ -20,6 +21,32 @@ export function age(time) {
 }
 
 export const date = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'medium' });
+
+/** Exact numbers shown while the pointer is over the node. */
+export function tip(node, text) {
+  node.dataset.tip = text;
+  return node;
+}
+
+/** One bubble for the whole page, it follows the pointer over anything with a tip. */
+export function showTips() {
+  const bubble = el('div', { id: 'tip', hidden: true });
+  document.body.append(bubble);
+  const show = (event) => {
+    const text = event.target.closest?.('[data-tip]')?.dataset.tip;
+    bubble.hidden = !text;
+    if (!text) return;
+    bubble.textContent = text;
+    const { offsetWidth: width, offsetHeight: height } = bubble;
+    bubble.style.left = `${Math.max(4, Math.min(innerWidth - width - 4, event.clientX - width / 2))}px`;
+    bubble.style.top = `${event.clientY - height - 14 < 4 ? event.clientY + 20 : event.clientY - height - 14}px`;
+  };
+  for (const name of ['pointerover', 'pointermove']) document.addEventListener(name, show);
+  addEventListener('scroll', () => (bubble.hidden = true), true);
+}
+
+/** Nothing when Steam gave no picture. */
+export const avatar = (src, size) => (src?.startsWith('https://') ? [el('img', { src, alt: '', width: size, height: size })] : []);
 
 /** A circle filled to `percent`, the same number is always written next to it or inside. */
 export function ring(percent, text = '') {

@@ -53,12 +53,55 @@ test('any VAC or game ban is at least questionable, however old', () => {
     assert.equal(result.verdict, 'warn');
   }
 });
-test('ten people writing about cheats are a strong sign, a few are not', () => {
-  const score = (authors, steam) => assess({ ...player(steam), comments: { authors } }, NOW).score;
-  assert.equal(score(10, { created: ago(4000), hours: 5000 }), 30);
-  assert.equal(score(9, { created: ago(4000), hours: 5000 }), 0);
-  assert.equal(score(9), 15);
-  assert.equal(score(4), 0);
-  assert.equal(score(10, { vacBans: 1 }), 60);
+test('accusations count more when they are recent', () => {
+  const old = { created: ago(4000), hours: 5000 };
+  const score = (recent, authors, steam) => assess({ ...player(steam), comments: { recent, authors } }, NOW).score;
+  assert.equal(score(10, 10, old), 30);
+  assert.equal(score(9, 9, old), 0);
+  assert.equal(score(2, 30, old), 0);
+  assert.equal(score(2, 30), 15);
+  assert.equal(score(5, 9), 15);
+  assert.equal(score(0, 9), 5);
+  assert.equal(score(4, 4), 0);
+  assert.equal(score(10, 10, { vacBans: 1 }), 60);
 });
 test('closed comments change nothing', () => assert.equal(assess({ ...player(), comments: null }, NOW).score, 0));
+
+const leetify = (more = {}) => ({ total_matches: 100, ranks: { premier: 22000 }, rating: { aim: 88 }, stats: { reaction_time_ms: 520 }, ...more });
+const judge = (steam, more) => assess({ ...player(steam, null), ...more }, NOW);
+test('a strong Premier player on a new account is suspicious without Faceit', () => {
+  const result = judge({ created: ago(60), hours: 85 }, { leetify: leetify() });
+  assert.equal(result.score, 50);
+  assert.equal(result.verdict, 'warn');
+  assert.equal(judge({ created: ago(4000), hours: 5000 }, { leetify: leetify() }).score, 0);
+  assert.equal(judge({ created: ago(60), hours: 85 }, { leetify: leetify({ total_matches: 19 }) }).verdict, 'unknown');
+});
+test('Leetify alone is enough to call an average player fine', () =>
+  assert.equal(judge({}, { leetify: leetify({ ranks: { premier: null }, rating: { aim: 50 } }) }).verdict, 'ok'));
+test('extreme aim adds points, a missing reaction time does not', () => {
+  assert.equal(judge({}, { leetify: leetify({ rating: { aim: 96 } }) }).score, 10);
+  assert.equal(judge({}, { leetify: leetify({ stats: { reaction_time_ms: 380 } }) }).score, 10);
+  for (const reaction of [0, null]) assert.equal(judge({}, { leetify: leetify({ stats: { reaction_time_ms: reaction } }) }).score, 0);
+});
+const series = (last, older) => Array.from({ length: 60 }, (_, i) => {
+  const wave = (i % 5) - 2;
+  const from = i < 10 ? last : older;
+  return { leetify_rating: 0, preaim: 10 + wave, accuracy_head: from.head + wave, reaction_time_ms: from.time + wave * 20 };
+});
+test('a sudden improvement in two metrics counts even on an old account', () => {
+  const at = (last, older) => judge({ created: ago(4000), hours: 5000 }, { leetify: leetify({ recent_matches: series(last, older) }) }).score;
+  assert.equal(at({ head: 30, time: 430 }, { head: 20, time: 560 }), 15);
+  assert.equal(at({ head: 30, time: 560 }, { head: 20, time: 560 }), 0);
+  assert.equal(at({ head: 20, time: 560 }, { head: 30, time: 430 }), 0);
+});
+test('banned friends and teammates weigh little', () => {
+  const people = (clean, bans) => [...Array(clean).fill({ vacBans: 0, gameBans: 0, daysSinceLastBan: 0 }), ...bans.map((days) => ({ vacBans: 1, gameBans: 0, daysSinceLastBan: days }))];
+  const score = (more) => judge({}, more).score;
+  assert.equal(score({ mates: people(3, [100]) }), 5);
+  assert.equal(score({ mates: people(3, [100, 5]) }), 10);
+  assert.equal(score({ mates: people(3, [2000]) }), 0);
+  assert.equal(score({ friends: people(7, [2000, 2000, 2000]) }), 5);
+  assert.equal(score({ friends: people(30, [10, 20, 30]) }), 5);
+  assert.equal(score({ friends: people(200, [10, 20, 30]) }), 0);
+  assert.equal(score({ friends: null, mates: null }), 0);
+});

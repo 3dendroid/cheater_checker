@@ -3,40 +3,100 @@ const YEAR = 365;
 export const MIN_MATCHES = 20;
 export const WARN_FROM = 30;
 export const BAD_FROM = 60;
+const HIGH_PREMIER = 20000;
+const STRONG_AIM = 85;
 
 const daysSince = (time, now) => (time ? (now - time) / DAY : null);
 // Hidden values are null, and `null < 90` is true in JavaScript.
-const under = (value, limit) => value !== null && value < limit;
-const atLeast = (value, limit) => value !== null && value >= limit;
+const has = (value) => value !== null && value !== undefined;
+const under = (value, limit) => has(value) && value < limit;
+const atLeast = (value, limit) => has(value) && value >= limit;
 
-/** Verdict (ok, warn, bad or unknown), score 0-100 and the reasons with their points. */
-export function assess({ steam, faceit, comments }, now = Date.now()) {
+/** What Leetify tells about each match, `better` is the sign of an improvement. */
+export const METRICS = {
+  leetify_rating: { name: 'Leetify Rating', better: 1 },
+  accuracy_head: { name: 'Hits to the head', better: 1 },
+  reaction_time_ms: { name: 'Time to damage', better: -1 },
+  preaim: { name: 'Preaim', better: -1 },
+};
+export const LAST = 10;
+const MIN_OLDER = 20;
+const JUMP = 2.5; // standard errors, ordinary players stay under it
+
+const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+/** 0 is a rating of an average match, but means "nothing measured" in the other metrics. */
+export const measured = (matches, key) => matches.filter((match) => has(match[key]) && (key === 'leetify_rating' || match[key] > 0));
+
+/** The last matches against the older ones, `matches` start with the newest. Null when there are too few. */
+export function trend(matches, key) {
+  const values = measured(matches, key).map((match) => match[key]);
+  const older = values.slice(LAST);
+  if (older.length < MIN_OLDER) return null;
+  const last = mean(values.slice(0, LAST));
+  const before = mean(older);
+  const spread = Math.sqrt(mean(older.map((value) => (value - before) ** 2)));
+  return { last, before, jump: ((last - before) * METRICS[key].better) / (spread / Math.sqrt(LAST)) >= JUMP };
+}
+
+/**
+ * Verdict (ok, warn, bad or unknown), score 0-100 and the reasons with their points.
+ * `leetify`, `friends` and `mates` (bans of recent teammates) come later than the rest and may be missing.
+ */
+export function assess({ steam, faceit, comments, leetify, friends, mates }, now = Date.now()) {
   const reasons = [];
   const add = (points, text) => reasons.push({ points, text });
 
   const age = daysSince(steam?.created, now);
   const hours = steam?.hours ?? null;
   const stats = faceit?.matches >= MIN_MATCHES ? faceit : null;
-  const strong = stats !== null
+  const profile = leetify?.total_matches >= MIN_MATCHES ? leetify : null;
+  const premier = profile?.ranks?.premier;
+  const aim = profile?.rating?.aim;
+  const strongOnFaceit = stats !== null
     && (atLeast(stats.kd, 1.5) || (atLeast(stats.kd, 1.3) && atLeast(stats.winrate, 60)) || atLeast(stats.elo, 2001));
+  const strong = strongOnFaceit || atLeast(premier, HIGH_PREMIER) || atLeast(aim, STRONG_AIM);
 
   if (steam?.vacBans || steam?.gameBans) add(30, 'VAC or game ban');
   if (faceit?.bans?.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
-  if (comments?.authors >= 10) add(30, `${comments.authors} people wrote about cheats in the comments`);
+  const accused = (points, count, when) => add(points, `${count} people wrote about cheats in the comments${when}`);
+  if (comments?.recent >= 10) accused(30, comments.recent, ' in the last 2 years');
   // Each of these is enough for "Questionable", an old account and many hours do not outweigh it.
-  const serious = reasons.some((reason) => reason.points >= 30);
-  if (comments?.authors >= 5 && comments.authors < 10) add(15, `${comments.authors} people wrote about cheats in the comments`);
+  let serious = reasons.some((reason) => reason.points >= 30);
+  if (comments?.recent < 10) {
+    if (comments.authors >= 10) accused(15, comments.authors, ', mostly long ago');
+    else if (comments.recent >= 5) accused(15, comments.recent, ' in the last 2 years');
+    else if (comments.authors >= 5) accused(5, comments.authors, ', mostly long ago');
+  }
 
   if (under(age, 90)) add(5, 'Steam account is under 3 months old');
   if (strong && under(age, 90)) add(25, 'Strong play on a brand new Steam account');
   else if (strong && under(age, YEAR)) add(15, 'Strong play on a Steam account under a year old');
-  if (strong && under(daysSince(faceit.created, now), 90)) add(10, 'Strong play on a new Faceit account');
-  if (stats?.level >= 8 && under(hours, 200)) add(20, 'High Faceit level with under 200 hours in CS2');
-  else if (stats?.level >= 8 && under(hours, 500)) add(10, 'High Faceit level with under 500 hours in CS2');
-  if (atLeast(stats?.kd ?? null, 1.8)) add(10, 'K/D far above average');
-  else if (atLeast(stats?.kd ?? null, 1.5)) add(5, 'K/D above average');
-  if (atLeast(stats?.winrate ?? null, 65)) add(5, 'Very high win rate');
-  if (atLeast(stats?.hs ?? null, 65)) add(5, 'Very high headshot percentage');
+  if (strongOnFaceit && under(daysSince(faceit.created, now), 90)) add(10, 'Strong play on a new Faceit account');
+  const rank = stats?.level >= 8 ? 'High Faceit level' : atLeast(premier, HIGH_PREMIER) ? 'High Premier rating' : null;
+  if (rank && under(hours, 200)) add(20, `${rank} with under 200 hours in CS2`);
+  else if (rank && under(hours, 500)) add(10, `${rank} with under 500 hours in CS2`);
+  if (atLeast(stats?.kd, 1.8)) add(10, 'K/D far above average');
+  else if (atLeast(stats?.kd, 1.5)) add(5, 'K/D above average');
+  if (atLeast(stats?.winrate, 65)) add(5, 'Very high win rate');
+  if (atLeast(stats?.hs, 65)) add(5, 'Very high headshot percentage');
+  const reaction = profile?.stats?.reaction_time_ms;
+  if (atLeast(aim, 95) || (reaction > 0 && reaction < 400)) add(10, 'Aim far above average on Leetify');
+
+  const jumps = Object.keys(METRICS).filter((key) => trend(leetify?.recent_matches ?? [], key)?.jump);
+  if (jumps.length >= 2) {
+    add(15, `Suddenly better in the last ${LAST} matches: ${jumps.map((key) => METRICS[key].name).join(', ')}`);
+    serious = true; // an old account says nothing about who plays on it now
+  }
+
+  const banned = (list) => (list ?? []).filter((one) => one.vacBans || one.gameBans);
+  const lastYear = (list) => banned(list).filter((one) => one.daysSinceLastBan < YEAR).length;
+  const matesBanned = lastYear(mates);
+  if (matesBanned) add(matesBanned > 1 ? 10 : 5, `${matesBanned} recent ${matesBanned > 1 ? 'teammates' : 'teammate'} banned in the last year`);
+  if (friends?.length >= 10) {
+    const share = banned(friends).length / friends.length;
+    if (share >= 0.3) add(5, `${Math.round(share * 100)}% of friends have a ban`);
+    else if (lastYear(friends) >= 3 && lastYear(friends) / friends.length >= 0.05) add(5, `${lastYear(friends)} friends banned in the last year`);
+  }
 
   let trusted = false;
   if (!serious) {
@@ -47,7 +107,7 @@ export function assess({ steam, faceit, comments }, now = Date.now()) {
 
   const total = reasons.reduce((sum, reason) => sum + reason.points, 0);
   const score = Math.min(100, Math.max(0, total));
-  const enoughData = stats !== null && (age !== null || hours !== null);
+  const enoughData = (stats !== null || profile !== null) && (age !== null || hours !== null);
   let verdict = 'ok';
   if (score >= BAD_FROM) verdict = 'bad';
   else if (score >= WARN_FROM) verdict = 'warn';

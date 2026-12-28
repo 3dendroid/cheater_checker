@@ -16,22 +16,24 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 ## Parts
 
 - `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws the player card,
-  `dashboard.js` the summary, `tabs.js` the other tabs, `ui.js` holds the shared elements.
+  `dashboard.js` the summary, `form.js` its charts by match, `tabs.js` the other tabs, `team.js` the table of several players, `history.js` the checked
+  players in the browser's storage, `api.js` asks the worker, `ui.js` holds the shared elements.
 - `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
   `&view=matches|friends|stats|teammates|lobby|headshots|leetify|cs2matches` the data of a tab, loaded when it is first opened. One file, so that it can be
-  pasted into the Cloudflare dashboard. It can only look up a player and only answers the page's own address.
+  pasted into the Cloudflare dashboard. `GET /?bans=<up to 100 SteamID64s>` returns only bans. It can only look up a player and only answers the page's own address.
 
 ## Rules
 
 - Score 0-100: under 30 "Not suspicious", 30-59 "Questionable", 60 and more "Suspicious".
 - Combinations give the points. A new account or a good K/D alone gives almost none.
-- Faceit stats count from 20 matches.
+- Faceit and Leetify stats count from 20 matches.
 - An old account and many hours lower the score, but never after a VAC or game ban, a cheating or smurfing ban on Faceit
-  or 10 different people writing about cheats in the profile comments. Those give at least "Questionable".
-- 5 to 9 such people add 15 points, which an old account can outweigh.
+  or 10 different people writing about cheats in the profile comments in the last 2 years. Those give at least "Questionable".
+- 5 to 9 such people, or 10 with older comments, add 15 points, which an old account can outweigh.
+- A sudden improvement of the last 10 matches in two metrics adds 15 points, and an old account does not lower the score then.
 - Hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
 - If Steam or Faceit fails, the rest is still shown with a note.
 
 The thresholds are the builder's estimates, not measured on real cheaters. They are all in `score.js`.
 
-Leetify stats are shown but do not change the score: there are no tested thresholds for them.
+The Leetify thresholds were compared with 12 ordinary strong players: aim up to 90, time to damage from 466 ms, no sudden improvement in two metrics.

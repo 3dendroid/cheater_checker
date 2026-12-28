@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CS2 player check</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="img/icon.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap">
-      <h1><span>CS2</span> Player check</h1>
+      <h1><a href="./"><span>CS2</span> Player check</a></h1>
       <form id="form">
-        <input id="player" name="player" aria-label="SteamID or Steam profile link"
-          placeholder="Paste a SteamID or Steam profile link" autocomplete="off" spellcheck="false" autofocus>
+        <input id="player" name="player" aria-label="SteamIDs or Steam profile links"
+          placeholder="Paste a SteamID or profile link, or up to 10 of them" autocomplete="off" spellcheck="false" autofocus>
         <button type="submit">Check</button>
       </form>
     </div>
   </header>
   <main class="wrap">
-    <p id="status" role="status">Paste a SteamID or a profile link (Ctrl+V) and the check starts by itself.</p>
+    <p id="status" role="status">Paste a SteamID or a profile link (Ctrl+V) and the check starts by itself. Paste up to 10 to compare a whole team.</p>
     <div id="result" hidden></div>
+    <div id="home" class="panels"></div>
   </main>
   <footer class="wrap">The score is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.</footer>
 </body>

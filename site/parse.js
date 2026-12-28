@@ -1,12 +1,14 @@
 const ID64_BASE = 76561197960265728n;
+const ACCOUNTS = /STEAM_\d:([01]):(\d+)|U:1:(\d+)|(?<!\d)(7656119\d{10})(?!\d)|steamcommunity\.com\/id\/([\w-]+)/gi;
+export const MAX_PLAYERS = 10;
 
-/** SteamID64 or custom URL name from whatever was pasted, null if it is neither. */
-export function parsePlayer(input) {
+/** SteamID64s and custom URL names from whatever was pasted, without repeats. Names without a link are separated by commas. */
+export function parsePlayers(input) {
   const text = input.trim();
-  let match;
-  if ((match = text.match(/STEAM_\d:([01]):(\d+)/i))) return String(ID64_BASE + BigInt(match[2]) * 2n + BigInt(match[1]));
-  if ((match = text.match(/U:1:(\d+)/i))) return String(ID64_BASE + BigInt(match[1]));
-  if ((match = text.match(/(?<!\d)7656119\d{10}(?!\d)/))) return match[0];
-  if ((match = text.match(/steamcommunity\.com\/id\/([\w-]+)/i))) return match[1];
-  return /^[\w-]{2,32}$/.test(text) ? text : null;
+  const found = [...text.matchAll(ACCOUNTS)].map(([, odd, half, account, id64, name]) => {
+    if (half) return String(ID64_BASE + BigInt(half) * 2n + BigInt(odd));
+    return account ? String(ID64_BASE + BigInt(account)) : id64 ?? name;
+  });
+  if (!found.length && /^[\w-]{2,32}(\s*,\s*[\w-]{2,32})*$/.test(text)) found.push(...text.split(/\s*,\s*/));
+  return [...new Set(found)].slice(0, MAX_PLAYERS);
 }
