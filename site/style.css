@@ -86,6 +86,9 @@ h4 { color: var(--muted); }
   background: color-mix(in srgb, var(--tone) 15%, transparent); }
 
 .tabs { display: flex; overflow-x: auto; padding: 0 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.more button { padding: 8px 16px; border-radius: 8px; }
+.more button:disabled { opacity: .5; cursor: default; }
 .tabs button { padding: 13px 14px 11px; background: none; color: var(--muted); border-bottom: 2px solid transparent; }
 .tabs button:hover, .tabs button[aria-current=true] { color: var(--text); }
 .tabs button[aria-current=true] { border-color: var(--accent); }

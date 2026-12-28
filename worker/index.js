@@ -8,6 +8,7 @@ const FACEIT = 'https://open.faceit.com/data/v4';
 const LEETIFY = 'https://api-public.cs-prod.leetify.com';
 const FACEIT_PAUSES = [300, 700, 1500, 2500]; // before each new try, Faceit often answers 429
 const LOBBY_MATCHES = 8;
+const HEADSHOT_MATCHES = 20; // Leetify allows 60 requests a minute, HEADSHOT_BATCH in the page is the same
 const CS2 = 730;
 const STEAMID = /^7656119\d{10}$/;
 
@@ -288,7 +289,19 @@ async function lobby(env, steamid) {
   return found.filter(Boolean).map((text) => ({ stats: JSON.parse(text).stats }));
 }
 
-const VIEWS = { matches, friends, stats, teammates, lobby };
+/** Kills and headshot kills by match. The profile lists the matches without them, so each match is asked for. */
+async function headshots(env, steamid, from) {
+  const profile = await leetifyProfile(env, steamid);
+  const own = (profile?.recent_matches ?? []).filter((match) => match.data_source !== 'faceit');
+  const found = await Promise.all(own.slice(from, from + HEADSHOT_MATCHES).map(async ({ id }) => {
+    const text = await orIfMissing(leetify(env, `/v2/matches/${encodeURIComponent(id)}`), null);
+    const player = text && JSON.parse(text).stats.find((one) => one.steam64_id === steamid);
+    return player ? [[id, { kills: player.total_kills, headshots: player.total_hs_kills }]] : [];
+  }));
+  return Object.fromEntries(found.flat());
+}
+
+const VIEWS = { matches, friends, stats, teammates, lobby, headshots };
 const LEETIFY_VIEWS = { leetify: '/v3/profile', cs2matches: '/v3/profile/matches' };
 
 async function lookUp(env, id) {
@@ -331,7 +344,7 @@ export default {
         const text = await orIfMissing(leetify(env, `${LEETIFY_VIEWS[view]}?steam64_id=${id}`), 'null');
         return new Response(`{"${view}":${text}}`, { headers: { ...headers, 'Content-Type': 'application/json' } });
       }
-      if (view) return reply({ [view]: await VIEWS[view](env, id) });
+      if (view) return reply({ [view]: await VIEWS[view](env, id, Number(params.get('from')) || 0) });
       const player = await lookUp(env, id);
       return player ? reply(player) : reply({ error: 'Player not found on Steam' }, 404);
     } catch (error) {

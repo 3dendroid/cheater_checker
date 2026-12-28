@@ -161,7 +161,7 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
     !has(winrate) ? null : numberCard('Win rate', from(faceit?.winrate), shown(winrate, '%', 0), mark(faceit?.winrate, 65, 65),
       [['Played', shown(played)], ['Won', shown(won)], ['Lost or tied', shown(has(won) && has(played) ? played - won : null)]]),
     !has(hs) ? null : numberCard('HS%', from(faceit?.hs), shown(hs, '%', 0), mark(faceit?.hs, 65, 65),
-      [['All time', shown(steamHs, '%', 0)], ['Head accuracy', shown(skill.accuracy_head, '%', 0)], ['Kills', shown(totals.kills)]]),
+      [['All time', shown(steamHs, '%', 0)], ['Hits to the head', shown(skill.accuracy_head, '%', 0)], ['Kills', shown(totals.kills)]]),
     !has(adr) ? null : numberCard('ADR', 'Faceit', shown(adr, '', 0), undefined,
       [['Time to damage', shown(skill.reaction_time_ms, ' ms', 0)], ['Preaim', shown(skill.preaim, '°', 1)]]),
     matchesCard(leetify),

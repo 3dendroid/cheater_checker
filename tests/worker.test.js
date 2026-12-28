@@ -198,6 +198,18 @@ test('lobby returns the players of the last matches and skips missing matches', 
   assert.equal(urls.filter((url) => url.includes('/v2/matches/')).length, 8);
   assert.deepEqual(data.lobby, Array(7).fill({ stats: [{ name: 'a' }] }));
 });
+test('headshots come from each match, 20 at a time', async () => {
+  const answers = {
+    '/v3/profile?': { recent_matches: [{ id: 'faceit', data_source: 'faceit' },
+      ...Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, data_source: 'matchmaking' }))] },
+    '/v2/matches/m21': 404,
+    '/v2/matches/': { stats: [{ steam64_id: '1', total_kills: 9, total_hs_kills: 9 }, { steam64_id: ID, total_kills: 26, total_hs_kills: 12 }] } };
+  const first = Object.keys((await view('headshots', answers)).data.headshots);
+  assert.deepEqual([first.length, first[0], first[19]], [20, 'm0', 'm19']);
+  const { headshots } = (await view('headshots&from=20', answers)).data;
+  assert.deepEqual(Object.keys(headshots), ['m20', ...Array.from({ length: 8 }, (_, i) => `m${i + 22}`)]);
+  assert.deepEqual(headshots.m20, { kills: 26, headshots: 12 });
+});
 test('teammates and lobby of a player unknown to Leetify are null', async () => {
   for (const name of ['teammates', 'lobby']) assert.deepEqual((await view(name, { '/v3/profile?': 404 })).data, { [name]: null });
 });

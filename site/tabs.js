@@ -32,7 +32,7 @@ function matchTable(source, title, names, rows) {
 function faceitMatchesView({ matches }) {
   if (matches === null) return [note('No Faceit account with CS2 found.')];
   if (!matches.length) return [note('No recent Faceit matches.')];
-  return [matchTable('Faceit', 'Recent matches', ['K/D', 'K / D / A', 'HS', 'ADR'], matches.map((match) => ({
+  return [matchTable('Faceit', 'Recent matches', ['K/D', 'K / D / A', 'HS accuracy', 'ADR'], matches.map((match) => ({
     result: match.win ? 'Win' : 'Loss',
     score: faceitScore(match),
     map: match.map,
@@ -47,21 +47,62 @@ const MODES = { matchmaking: 'Premier', matchmaking_competitive: 'Competitive', 
 
 const RANK_TYPES = { 7: 'Wingman', 11: 'Premier', 12: 'Competitive' };
 
+const HEADSHOT_BATCH = 20; // the same as HEADSHOT_MATCHES in the worker
+const headshots = new Map(); // by player and match, so that opening the tab again asks nothing twice
+
+/** Share of kills that were headshots, for the first 20 matches and then for 20 more with each click. Fills `cells`. */
+function loadHeadshots(steamid, matches, cells) {
+  const key = (match) => `${steamid} ${match.id}`;
+  const text = el('span');
+  const more = el('button', { type: 'button' }, 'Load more');
+  let next = 0;
+  const draw = () => {
+    while (next < matches.length && headshots.has(key(matches[next]))) {
+      const { kills, headshots: heads } = headshots.get(key(matches[next])) ?? {};
+      cells[next].textContent = percent(heads, kills);
+      next += 1;
+    }
+    text.textContent = `HS accuracy is the share of kills with a headshot, loaded for ${next} of ${matches.length} matches.`;
+    more.hidden = next >= matches.length;
+  };
+  const ask = async () => {
+    more.disabled = true;
+    const batch = matches.slice(next, next + HEADSHOT_BATCH);
+    const waiting = cells.slice(next, next + HEADSHOT_BATCH);
+    for (const cell of waiting) cell.textContent = '…';
+    try {
+      const found = await load(steamid, 'headshots', next);
+      for (const match of batch) headshots.set(key(match), found[match.id] ?? null);
+      draw();
+    } catch (error) {
+      for (const cell of waiting) cell.textContent = '–';
+      text.textContent = `HS accuracy: ${error.message}`;
+    }
+    more.disabled = false;
+  };
+  more.addEventListener('click', ask);
+  draw();
+  if (!next) ask();
+  return el('div', { className: 'panel note more' }, text, more);
+}
+
 /** The profile lists the same matches, with aim stats but without kills. */
 function profileMatchesView(profile, steamid) {
-  const rows = (profile.recent_matches ?? []).filter((match) => match.data_source !== 'faceit').map((match) => ({
+  const matches = (profile.recent_matches ?? []).filter((match) => match.data_source !== 'faceit');
+  const cells = matches.map(() => el('span', {}, '–'));
+  const rows = matches.map((match, i) => ({
     result: { win: 'Win', loss: 'Loss' }[match.outcome] ?? 'Tie',
     score: match.score.join(' – '),
     map: match.map_name,
     url: `https://leetify.com/app/match-details/${encodeURIComponent(match.id)}`,
     cells: [RANK_TYPES[match.rank_type] ?? MODES[match.data_source] ?? match.data_source, signed(match.leetify_rating ?? 0),
-      `${count(match.preaim)}°`, `${count(match.reaction_time_ms)} ms`, `${count(match.accuracy_head)}%`],
+      `${count(match.preaim)}°`, `${count(match.reaction_time_ms)} ms`, cells[i]],
     time: match.finished_at,
   }));
   if (!rows.length) return [note('Leetify has no recent CS2 matches of this player.'), credit(steamid)];
   return [matchTable('CS2', `Recent matches (${rows.length})`,
-    ['Mode', 'Leetify Rating', 'Preaim', 'Time to damage', 'Head accuracy'], rows),
-  note('Leetify gives no kills and deaths for this player.'), credit(steamid)];
+    ['Mode', 'Leetify Rating', 'Preaim', 'Time to damage', 'HS accuracy'], rows),
+  loadHeadshots(steamid, matches, cells), credit(steamid)];
 }
 
 function cs2MatchesView({ cs2matches, leetify }, steamid) {
@@ -84,7 +125,7 @@ function cs2MatchesView({ cs2matches, leetify }, steamid) {
     }];
   });
   if (!rows.length) return [note('Leetify has no recent CS2 matches of this player.'), credit(steamid)];
-  return [matchTable('CS2', `Recent matches (${rows.length})`, ['Mode', 'K/D', 'K / D / A', 'HS', 'ADR', 'Leetify Rating'], rows), credit(steamid)];
+  return [matchTable('CS2', `Recent matches (${rows.length})`, ['Mode', 'K/D', 'K / D / A', 'HS accuracy', 'ADR', 'Leetify Rating'], rows), credit(steamid)];
 }
 
 function friendsView({ friends }) {
@@ -168,10 +209,10 @@ function cs2MapsView({ stats, ranks }, steamid) {
   return views.length ? views : [note('No map stats.')];
 }
 
-async function load(steamid, view) {
+async function load(steamid, view, from = 0) {
   let data;
   try {
-    data = await (await fetch(`${WORKER_URL}?id=${steamid}&view=${view}`)).json();
+    data = await (await fetch(`${WORKER_URL}?id=${steamid}&view=${view}${from ? `&from=${from}` : ''}`)).json();
   } catch {
     throw new Error('The check server is not responding.');
   }
