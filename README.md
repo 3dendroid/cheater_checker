@@ -46,6 +46,9 @@ The comments are found by keywords among the last 100, if the player leaves them
 
 ### Several players and history
 
+The page is in English and Russian: it starts in the language of the browser, and the button at the top switches it. *Share* sends the link to
+the check of a player.
+
 Paste up to 10 links or SteamIDs at once to get a table with the most suspicious player first. The start page lists the players you
 checked, with your notes, and tells who was banned after your check. The history is stored only in your browser.
 

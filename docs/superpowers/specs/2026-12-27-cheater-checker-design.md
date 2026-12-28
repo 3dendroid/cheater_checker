@@ -3,7 +3,7 @@
 **Why:** new accounts that play suspiciously well keep turning up in CS2 matches. During a match
 Denis wants to copy a SteamID, paste it into a web page and see at once whether the player looks suspicious.
 
-**Goals:** Steam age, hours and bans, the Faceit profile and its stats, and a verdict with its reasons, in English.
+**Goals:** Steam age, hours and bans, the Faceit profile and its stats, and a verdict with its reasons, in English and Russian.
 
 **Non-goals:** proving that someone cheats (a strong new account may be a smurf), saved history, accounts, demo analysis.
 
@@ -17,7 +17,8 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 
 - `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws the player card,
   `dashboard.js` the summary, `form.js` its charts by match, `tabs.js` the other tabs, `team.js` the table of several players, `history.js` the checked
-  players in the browser's storage, `api.js` asks the worker, `ui.js` holds the shared elements.
+  players in the browser's storage, `api.js` asks the worker, `ui.js` holds the shared elements, `i18n.js` picks the language
+  and `ru.js` holds the Russian texts by the English ones.
 - `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
   `&view=matches|friends|stats|teammates|lobby|headshots|leetify|cs2matches` the data of a tab, loaded when it is first opened. One file, so that it can be
   pasted into the Cloudflare dashboard. `GET /?bans=<up to 100 SteamID64s>` returns only bans. It can only look up a player and only answers the page's own address.

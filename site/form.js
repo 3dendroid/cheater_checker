@@ -1,11 +1,12 @@
+import { date, number, t } from './i18n.js';
 import { LAST, measured, METRICS, trend } from './score.js';
-import { date, el, mapName } from './ui.js';
+import { el, mapName } from './ui.js';
 
 const FORMAT = {
-  leetify_rating: (value) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(1)}`,
-  accuracy_head: (value) => `${value.toFixed(1)}%`,
-  reaction_time_ms: (value) => `${Math.round(value)} ms`,
-  preaim: (value) => `${value.toFixed(1)}°`,
+  leetify_rating: (value) => `${value < 0 ? '−' : '+'}${number(Math.abs(value * 100), 1, 1)}`,
+  accuracy_head: (value) => `${number(value, 1, 1)}%`,
+  reaction_time_ms: (value) => t('{value} ms', { value: Math.round(value) }),
+  preaim: (value) => `${number(value, 1, 1)}°`,
 };
 const WIDTH = 320;
 const HEIGHT = 96;
@@ -32,7 +33,7 @@ function chart(matches, key) {
   const line = averages.map((value, i) => [x(i), y(value)]).slice(Math.min(LAST - 1, values.length - 2));
   const cursor = svg('line', { class: 'cursor', y1: 0, y2: HEIGHT, visibility: 'hidden' });
   const dots = values.map((value, i) => svg('circle', { cx: x(i), cy: y(value), r: 2 }));
-  const plot = svg('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': `${name} in the last ${values.length} matches` },
+  const plot = svg('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': t('{name} in the last {count} matches', { name: t(name), count: values.length }) },
     svg('rect', { class: 'latest', x: x(Math.max(0, values.length - LAST)) - 2, y: 0, width: WIDTH, height: HEIGHT }),
     cursor, ...dots, svg('polyline', { points: line.map((point) => point.map((value) => value.toFixed(1)).join()).join(' ') }));
 
@@ -50,9 +51,9 @@ function chart(matches, key) {
 
   const change = trend(matches, key);
   return el('div', { className: 'chart' },
-    el('h4', {}, name, ...(change?.jump ? [el('b', { className: 'tag warn' }, 'Jump')] : [])), plot,
-    el('p', { className: 'caption' }, change ? `Last ${LAST}: ${say(change.last)}, before: ${say(change.before)}` : 'Too few matches to compare',
-      el('br'), better > 0 ? 'Higher is better' : 'Lower is better'));
+    el('h4', {}, t(name), ...(change?.jump ? [el('b', { className: 'tag warn' }, t('Jump'))] : [])), plot,
+    el('p', { className: 'caption' }, change ? t('Last {count}: {last}, before: {before}', { count: LAST, last: say(change.last), before: say(change.before) }) : t('Too few matches to compare'),
+      el('br'), better > 0 ? t('Higher is better') : t('Lower is better')));
 }
 
 /** Charts of the recent matches, none without matches. */

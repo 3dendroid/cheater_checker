@@ -1,24 +1,25 @@
 import { charts } from './form.js';
+import { date, number, t, tError } from './i18n.js';
 import { leetifyPanels, rankImage, signed } from './leetify.js';
 import { MIN_MATCHES } from './score.js';
-import { DAY, age, date, el, mapImage, mapName, note, picture, ring, tile, tip } from './ui.js';
+import { DAY, age, el, mapImage, mapName, note, picture, ring, tile, tip } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const has = (value) => value !== null && value !== undefined && !Number.isNaN(value);
 const shown = (value, unit = '', digits = 2) =>
-  (has(value) ? `${value.toLocaleString('en', { maximumFractionDigits: digits })}${unit}` : '–');
+  (has(value) ? `${number(value, digits)}${unit}` : '–');
 const share = (part, whole) => (whole ? (part / whole) * 100 : null);
 
 function high(value, warn, bad) {
   if (!has(value)) return undefined;
-  if (value >= bad) return ['bad', 'Very high'];
-  return value >= warn ? ['warn', 'High'] : ['ok', 'Normal'];
+  if (value >= bad) return ['bad', t('Very high')];
+  return value >= warn ? ['warn', t('High')] : ['ok', t('Normal')];
 }
 
 function low(value, warn, bad, name) {
   if (!has(value)) return undefined;
-  if (value < bad) return ['bad', `Very ${name.toLowerCase()}`];
-  return value < warn ? ['warn', name] : ['ok', 'Normal'];
+  if (value < bad) return ['bad', t(`Very ${name.toLowerCase()}`)];
+  return value < warn ? ['warn', t(name)] : ['ok', t('Normal')];
 }
 
 function card(size, title, source, ...children) {
@@ -41,7 +42,7 @@ function numberCard(title, source, value, mark, entries) {
 }
 
 function pie(name, percent, text) {
-  const node = tip(ring(has(percent) ? percent : 0), has(percent) ? `${name}: ${shown(percent, '% won', 1)}` : `${name}: no data`);
+  const node = tip(ring(has(percent) ? percent : 0), has(percent) ? `${name}: ${t('{percent} won', { percent: shown(percent, '%', 1) })}` : `${name}: ${t('no data')}`);
   node.className = 'ring pie';
   return el('div', { className: 'center' }, el('h4', {}, name), node, el('b', {}, shown(percent, '%', 0)), el('small', {}, text));
 }
@@ -57,7 +58,7 @@ function lines(title, source, entries, split = false) {
   return card('s3 lines', title, source, ...body);
 }
 
-const HIDDEN = 'Hidden';
+const HIDDEN = t('Hidden');
 
 // The marks here and below use the thresholds of score.js.
 function accountCard({ steam, faceit }) {
@@ -65,37 +66,38 @@ function accountCard({ steam, faceit }) {
   if (steam) {
     const days = steam.created ? (Date.now() - steam.created) / DAY : null;
     tiles.push(
-      tile('Steam account', steam.created ? age(steam.created) : HIDDEN,
+      tile(t('Steam account'), steam.created ? age(steam.created) : HIDDEN,
         { note: steam.created ? date(steam.created) : '', mark: low(days, 365, 90, 'New') }),
-      tile('Hours in CS2', steam.hours === null ? HIDDEN : shown(steam.hours), { mark: low(steam.hours, 500, 200, 'Low') }),
-      tile('Last 2 weeks', steam.hours2w === null ? 'No data' : `${steam.hours2w} h`));
+      tile(t('Hours in CS2'), steam.hours === null ? HIDDEN : shown(steam.hours), { mark: low(steam.hours, 500, 200, 'Low') }),
+      tile(t('Last 2 weeks'), steam.hours2w === null ? t('No data') : t('{count} h', { count: steam.hours2w })));
   }
   if (faceit) {
-    tiles.push(tile('Faceit account', faceit.created ? age(faceit.created) : 'No data', { note: faceit.created ? date(faceit.created) : '' }));
+    tiles.push(tile(t('Faceit account'), faceit.created ? age(faceit.created) : t('No data'), { note: faceit.created ? date(faceit.created) : '' }));
   }
-  return card('s12', 'Account', '', el('div', { className: 'tiles four' }, ...tiles));
+  return card('s12', t('Account'), '', el('div', { className: 'tiles four' }, ...tiles));
 }
 
 function commentsCard(comments) {
   if (!comments?.quotes.length) return null;
   const { authors, checked, total, quotes } = comments;
-  return card('s12', 'Comments about cheating', `Steam, ${checked < total ? `last ${checked} of ${total}` : `all ${total}`} comments`,
-    el('p', {}, `${authors} ${authors === 1 ? 'person' : 'different people'} wrote about cheats. The latest:`),
+  return card('s12', t('Comments about cheating'), checked < total ? t('Steam, last {checked} of {total} comments', { checked, total })
+    : t('Steam, all {total} comments', { total }),
+    el('p', {}, authors === 1 ? t('1 person wrote about cheats:') : t('{count} different people wrote about cheats. The latest:', { count: authors })),
     el('ul', { className: 'quotes' }, ...quotes.map(({ text, time }) => el('li', {}, el('span', {}, text), el('small', {}, time ? date(time) : '')))),
-    el('p', { className: 'hint' }, 'Found by keywords. Good players are accused too, so read them.'));
+    el('p', { className: 'hint' }, t('Found by keywords. Good players are accused too, so read them.')));
 }
 
 function matchesCard(leetify) {
   const matches = (leetify?.recent_matches ?? []).slice(0, 10).reverse();
   const strip = matches.map(({ map_name: map, outcome, score, finished_at: time }) =>
-    tip(el('div', { className: outcome }, mapImage(map), el('b', { className: 'result' }, { win: 'W', loss: 'L' }[outcome] ?? 'T'), el('small', {}, score.join(':'))),
-      `${mapName(map)}, ${outcome}, ${date(time)}`));
-  return strip.length ? card('s6', 'Last matches', 'Leetify', el('div', { className: 'strip' }, ...strip)) : null;
+    tip(el('div', { className: outcome }, mapImage(map), el('b', { className: 'result' }, t({ win: 'W', loss: 'L' }[outcome] ?? 'T')), el('small', {}, score.join(':'))),
+      `${mapName(map)}, ${t({ win: 'Win', loss: 'Loss' }[outcome] ?? 'Tie')}, ${date(time)}`));
+  return strip.length ? card('s6', t('Last matches'), 'Leetify', el('div', { className: 'strip' }, ...strip)) : null;
 }
 
 function formCard(leetify) {
   const shownCharts = charts(leetify?.recent_matches ?? []);
-  return shownCharts.length ? card('s12', 'Form by match', 'Leetify, a dot is a match, the line is the average of 10, the last 10 are highlighted',
+  return shownCharts.length ? card('s12', t('Form by match'), t('Leetify, a dot is a match, the line is the average of 10, the last 10 are highlighted'),
     el('div', { className: 'charts' }, ...shownCharts)) : null;
 }
 
@@ -104,15 +106,16 @@ function mapCards(faceit, stats) {
   const maps = onFaceit
     ? faceit.maps.map(({ name, matches, winrate }) => ({ name, played: matches, winrate }))
     : Object.entries(stats?.maps ?? {}).map(([name, { rounds, wins }]) => ({ name, played: rounds, winrate: share(wins, rounds) }));
-  const source = onFaceit ? 'Faceit, matches' : 'Steam, rounds';
+  const source = onFaceit ? t('Faceit, matches') : t('Steam, rounds');
   const played = maps.filter((map) => map.played).sort((a, b) => b.played - a.played);
   const best = played.filter((map) => map.played >= (onFaceit ? 10 : 200) && has(map.winrate)).sort((a, b) => b.winrate - a.winrate);
   const exact = ({ name, played: count, winrate }) =>
-    `${mapName(name)}: ${shown(count)} ${onFaceit ? 'matches' : 'rounds'}, ${shown(winrate, '% won', 1)}`;
+    t(onFaceit ? '{map}: {count} matches, {percent} won' : '{map}: {count} rounds, {percent} won',
+      { map: mapName(name), count, percent: shown(winrate, '%', 1) });
   return [
-    lines('Most played', source, played.slice(0, 4).map((map) =>
+    lines(t('Most played'), source, played.slice(0, 4).map((map) =>
       [mapImage(map.name), mapName(map.name), shown(map.played), share(map.played, played[0].played), exact(map)])),
-    lines('Best maps', source.replace(/, .*/, ', win rate'), best.slice(0, 4).map((map) =>
+    lines(t('Best maps'), onFaceit ? t('Faceit, win rate') : t('Steam, win rate'), best.slice(0, 4).map((map) =>
       [mapImage(map.name), mapName(map.name), shown(map.winrate, '%', 0), map.winrate, exact(map)]), true),
   ];
 }
@@ -124,12 +127,12 @@ function weaponCards(stats) {
   // Every pellet of a shotgun counts as a hit, and a few kills say little.
   const accuracy = all.filter((weapon) => weapon.group !== 'Shotguns' && weapon.kills >= 100 && weapon.shots)
     .map((weapon) => ({ ...weapon, percent: share(weapon.hits, weapon.shots) })).sort((a, b) => b.percent - a.percent).slice(0, 4);
-  const exact = ({ name, kills: count, hits, shots }) => `${name}: ${shown(count)} kills, ${shown(share(hits, shots), '%', 1)} of shots hit`;
+  const exact = ({ name, kills: count, hits, shots }) => t('{weapon}: {count} kills, {percent} of shots hit', { weapon: name, count, percent: shown(share(hits, shots), '%', 1) });
   const image = (weapon) => picture(weapon.image, 'gun');
   return [
-    lines('Most kills', 'Steam, all time', kills.map((weapon) =>
+    lines(t('Most kills'), t('Steam, all time'), kills.map((weapon) =>
       [image(weapon), weapon.name, shown(weapon.kills), share(weapon.kills, kills[0].kills), exact(weapon)])),
-    lines('Best accuracy', 'Steam, all time', accuracy.map((weapon) =>
+    lines(t('Best accuracy'), t('Steam, all time'), accuracy.map((weapon) =>
       [image(weapon), weapon.name, shown(weapon.percent, '%', 0), weapon.percent, exact(weapon)])),
   ];
 }
@@ -149,7 +152,7 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
   const hs = faceit?.hs ?? steamHs;
   const adr = faceit?.adr || null; // Steam counts damage in Deathmatch too, so its totals give an impossible ADR
   const winrate = faceit?.winrate ?? steamWinrate;
-  const from = (value) => (has(value) ? 'Faceit' : 'Steam, all time');
+  const from = (value) => (has(value) ? 'Faceit' : t('Steam, all time'));
   const played = has(faceit?.winrate) ? faceit.matches : totals.matches;
   const won = has(faceit?.winrate) ? faceit.wins : totals.won;
 
@@ -166,30 +169,30 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
   const cards = [
     steam || faceit ? accountCard({ steam, faceit }) : null,
     commentsCard(comments),
-    !has(kd) ? null : card('s3', 'K/D', from(faceit?.kd), dial(shown(kd), share(kd, kd + 1), 'Kills against deaths', `${shown(kd)} kills for each death`, 'versus'),
+    !has(kd) ? null : card('s3', 'K/D', from(faceit?.kd), dial(shown(kd), share(kd, kd + 1), t('Kills against deaths'), t('{kd} kills for each death', { kd: shown(kd) }), 'versus'),
       ...tag(mark(faceit?.kd, 1.5, 1.8))),
-    !has(aim) ? null : card('s3', 'Aim', 'Leetify', dial(shown(aim, '', 1), aim, 'Out of 100, 50 is average', `Aim ${shown(aim, '', 1)} of 100`)),
-    !has(winrate) ? null : numberCard('Win rate', from(faceit?.winrate), shown(winrate, '%', 0), mark(faceit?.winrate, 65, 65),
-      [['Played', shown(played)], ['Won', shown(won)], ['Lost or tied', shown(has(won) && has(played) ? played - won : null)]]),
+    !has(aim) ? null : card('s3', 'Aim', 'Leetify', dial(shown(aim, '', 1), aim, t('Out of 100, 50 is average'), t('Aim {aim} of 100', { aim: shown(aim, '', 1) }))),
+    !has(winrate) ? null : numberCard(t('Win rate'), from(faceit?.winrate), shown(winrate, '%', 0), mark(faceit?.winrate, 65, 65),
+      [[t('Played'), shown(played)], [t('Won'), shown(won)], [t('Lost or tied'), shown(has(won) && has(played) ? played - won : null)]]),
     !has(hs) ? null : numberCard('HS%', from(faceit?.hs), shown(hs, '%', 0), mark(faceit?.hs, 65, 65),
-      [['All time', shown(steamHs, '%', 0)], ['Hits to the head', shown(skill.accuracy_head, '%', 0)], ['Kills', shown(totals.kills)]]),
+      [[t('All time'), shown(steamHs, '%', 0)], [t('Hits to the head'), shown(skill.accuracy_head, '%', 0)], [t('Kills'), shown(totals.kills)]]),
     !has(adr) ? null : numberCard('ADR', 'Faceit', shown(adr, '', 0), undefined,
-      [['Time to damage', shown(skill.reaction_time_ms, ' ms', 0)], ['Preaim', shown(skill.preaim, '°', 1)]]),
+      [['Time to damage', has(skill.reaction_time_ms) ? t('{value} ms', { value: Math.round(skill.reaction_time_ms) }) : '–'], ['Preaim', shown(skill.preaim, '°', 1)]]),
     formCard(leetify),
     matchesCard(leetify),
-    !clutches.some((clutch) => clutch.count) && !has(rating.clutch) ? null : card('s3', 'Clutch', 'Faceit', el('div', { className: 'pies' }, ...[0, 1].map((i) => pie(`1v${i + 1}`, share(clutches[i]?.wins, clutches[i]?.count),
-      clutches[i]?.count ? `${clutches[i].wins} of ${clutches[i].count}` : 'No data'))),
+    !clutches.some((clutch) => clutch.count) && !has(rating.clutch) ? null : card('s3', t('Clutch'), 'Faceit', el('div', { className: 'pies' }, ...[0, 1].map((i) => pie(`1v${i + 1}`, share(clutches[i]?.wins, clutches[i]?.count),
+      clutches[i]?.count ? t('{won} of {count}', { won: clutches[i].wins, count: clutches[i].count }) : t('No data')))),
     list([['Leetify clutching', has(rating.clutch) ? signed(rating.clutch) : '–']])),
-    !entry?.count && !has(skill.t_opening_duel_success_percentage) ? null : card('s3', 'First duels won', 'Faceit, Leetify', el('div', { className: 'pies' }, pie('All', share(entry?.wins, entry?.count), 'Faceit'),
+    !entry?.count && !has(skill.t_opening_duel_success_percentage) ? null : card('s3', t('First duels won'), 'Faceit, Leetify', el('div', { className: 'pies' }, pie(t('All'), share(entry?.wins, entry?.count), 'Faceit'),
       pie('T', skill.t_opening_duel_success_percentage, 'Leetify'), pie('CT', skill.ct_opening_duel_success_percentage, 'Leetify')),
-    list([['Attempts per round', shown(share(entry?.count, entry?.rounds), '%', 0)]])),
+    list([[t('Attempts per round'), shown(share(entry?.count, entry?.rounds), '%', 0)]])),
     ...mapCards(faceit, stats),
     ...weaponCards(stats),
   ];
   return [
     el('div', { className: 'dash' }, ...cards.filter(Boolean)),
-    ...(loading ? [note('Loading…')] : []),
-    ...notes.map((text) => note(text)),
+    ...(loading ? [note(t('Loading…'))] : []),
+    ...notes.map((text) => note(tError(text))),
     ...(leetify === undefined || answers.leetify instanceof Error ? [] : leetifyPanels(leetify, steamid)),
   ];
 }
@@ -197,7 +200,7 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
 const PREMIER = [[30000, '#ffd23c'], [25000, '#ff5d5d'], [20000, '#ee4bf0'], [15000, '#a06bff'], [10000, '#5f86ff'], [5000, '#7cc4ff'], [0, '#b6c2d2']];
 
 function premier(value) {
-  const node = el('b', { className: 'premier' }, value.toLocaleString('en'));
+  const node = el('b', { className: 'premier' }, number(value));
   node.style.setProperty('--tone', PREMIER.find(([from]) => value >= from)[1]);
   return node;
 }
@@ -208,10 +211,10 @@ export function ranksCard(faceit, leetify) {
   const entries = [];
   if (ranks.premier) entries.push(['Premier', premier(ranks.premier)]);
   const best = Math.max(0, ...matches.filter((match) => match.rank_type === 11).map((match) => match.rank));
-  if (best > (ranks.premier ?? 0)) entries.push(['Best in recent matches', premier(best)]);
+  if (best > (ranks.premier ?? 0)) entries.push([t('Best in recent matches'), premier(best)]);
   const competitive = Math.max(0, ...(ranks.competitive ?? []).map((map) => map.rank));
-  if (competitive) entries.push(['Competitive, best map', rankImage(competitive)]);
+  if (competitive) entries.push([t('Competitive, best map'), rankImage(competitive)]);
   if (ranks.wingman) entries.push(['Wingman', rankImage(ranks.wingman)]);
   if (faceit?.level) entries.push(['Faceit', el('span', {}, el('b', { className: `level l${faceit.level}` }, faceit.level), shown(faceit.elo, ' ELO'))]);
-  return entries.length ? [el('h3', {}, 'Ranks'), list(entries)] : [];
+  return entries.length ? [el('h3', {}, t('Ranks')), list(entries)] : [];
 }

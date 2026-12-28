@@ -1,4 +1,5 @@
-import { date, el, mapImage, mapName, note, panel, ring, tile } from './ui.js';
+import { date, number, t } from './i18n.js';
+import { el, mapImage, mapName, note, panel, ring, tile } from './ui.js';
 
 // Leetify's own names. Its rules ask to keep them, not to rescale the values and to credit the source.
 const RATINGS = { positioning: 'Positioning', utility: 'Utility' }; // 0 to 100
@@ -37,40 +38,41 @@ const SKILL_GROUPS = ['', 'Silver I', 'Silver II', 'Silver III', 'Silver IV', 'S
   'Master Guardian Elite', 'Distinguished Master Guardian', 'Legendary Eagle', 'Legendary Eagle Master',
   'Supreme Master First Class', 'The Global Elite'];
 
-const short = (value) => value.toLocaleString('en', { maximumFractionDigits: 2 });
-export const signed = (value) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(2)}`;
+const short = (value) => number(value);
+export const signed = (value) => `${value < 0 ? '−' : '+'}${number(Math.abs(value * 100), 2, 2)}`;
 const has = (value) => value !== null && value !== undefined;
 
 const groupName = (rank) => SKILL_GROUPS[rank] ?? `Rank ${rank}`;
 
-export const rankImage = (rank) => (SKILL_GROUPS[rank]
-  ? el('img', { src: `img/ranks/${rank}.webp`, alt: groupName(rank), title: groupName(rank), width: 80, height: 32 }) : groupName(rank));
+export const rankImage = (rank, alt = groupName(rank)) => (SKILL_GROUPS[rank]
+  ? el('img', { src: `img/ranks/${rank}.webp`, alt, title: groupName(rank), width: 80, height: 32 }) : groupName(rank));
 
 function rankBadge(rank) {
-  return el('p', { className: 'rank' }, ...(SKILL_GROUPS[rank] ? [rankImage(rank)] : []), groupName(rank));
+  return el('p', { className: 'rank' }, ...(SKILL_GROUPS[rank] ? [rankImage(rank, '')] : []), groupName(rank));
 }
 
 export function credit(steamid) {
   return el('p', { className: 'panel note' }, 'Data Provided by Leetify. ',
-    el('a', { href: `https://leetify.com/app/profile/${steamid}`, target: '_blank', rel: 'noopener' }, 'View on Leetify'));
+    el('a', { href: `https://leetify.com/app/profile/${steamid}`, target: '_blank', rel: 'noopener' }, t('View on Leetify')));
 }
 
 export function leetifyPanels(profile, steamid) {
-  if (profile === null) return [note('This player is not on Leetify, so there are no aim stats.')];
-  if (profile.privacy_mode && profile.privacy_mode !== 'public') return [note('The Leetify profile is private.')];
+  if (profile === null) return [note(t('This player is not on Leetify, so there are no aim stats.'))];
+  if (profile.privacy_mode && profile.privacy_mode !== 'public') return [note(t('The Leetify profile is private.'))];
   const { ranks = {}, rating = {}, stats = {}, bans = [] } = profile;
 
   const overview = [];
-  for (const [key, name] of Object.entries(RATINGS)) if (has(rating[key])) overview.push(tile(name, short(rating[key]), { note: 'Out of 100', circle: ring(rating[key]) }));
-  for (const [key, name] of Object.entries(SIGNED_RATINGS)) if (has(rating[key])) overview.push(tile(name, signed(rating[key]), { note: '0 is average' }));
+  for (const [key, name] of Object.entries(RATINGS)) if (has(rating[key])) overview.push(tile(name, short(rating[key]), { note: t('Out of 100'), circle: ring(rating[key]) }));
+  for (const [key, name] of Object.entries(SIGNED_RATINGS)) if (has(rating[key])) overview.push(tile(name, signed(rating[key]), { note: t('0 is average') }));
 
   const groups = Object.entries(STATS).map(([group, names]) => [group, Object.entries(names)
     .filter(([key]) => has(stats[key]))
     .map(([key, [name, unit, before]]) => tile(name, before ? `${unit}${short(stats[key])}` : `${short(stats[key])}${unit}`))]);
   return [
     ...bans.map((ban) => el('p', { className: 'panel note bad' },
-      `Banned on ${ban.platform}${ban.banned_since ? ` since ${date(ban.banned_since)}` : ''}`)),
-    ...[['Ratings', overview], ...groups].filter(([, tiles]) => tiles.length).map(([title, tiles]) => panel('Leetify', title, ...tiles)),
+      ban.banned_since ? t('Banned on {platform} since {date}', { platform: ban.platform, date: date(ban.banned_since) })
+        : t('Banned on {platform}', { platform: ban.platform }))),
+    ...[['Ratings', overview], ...groups].filter(([, tiles]) => tiles.length).map(([title, tiles]) => panel('Leetify', t(title), ...tiles)),
     credit(steamid),
   ];
 }
@@ -78,6 +80,6 @@ export function leetifyPanels(profile, steamid) {
 export function competitiveRanks(profile) {
   const ranked = (profile?.ranks?.competitive ?? []).filter((map) => map.rank).sort((a, b) => b.rank - a.rank);
   if (!ranked.length) return [];
-  return [panel('Leetify', 'Competitive ranks', ...ranked.map(({ map_name: map, rank }) =>
+  return [panel('Leetify', t('Competitive ranks'), ...ranked.map(({ map_name: map, rank }) =>
     el('div', { className: 'tile stat' }, mapImage(map), el('h4', {}, mapName(map)), rankBadge(rank))))];
 }

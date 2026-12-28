@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CS2 player check</title>
+  <title>CS2 Player check</title>
   <link rel="icon" href="img/icon.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
@@ -11,19 +11,20 @@
 <body>
   <header class="topbar">
     <div class="wrap">
-      <h1><a href="./"><span>CS2</span> Player check</a></h1>
+      <h1><a href="./"><span>CS2</span> <b data-t>Player check</b></a></h1>
+      <button type="button" id="language" lang="ru">Русский</button>
       <form id="form">
         <input id="player" name="player" aria-label="SteamIDs or Steam profile links"
           placeholder="Paste a SteamID or profile link, or up to 10 of them" autocomplete="off" spellcheck="false" autofocus>
-        <button type="submit">Check</button>
+        <button type="submit" data-t>Check</button>
       </form>
     </div>
   </header>
   <main class="wrap">
-    <p id="status" role="status">Paste a SteamID or a profile link (Ctrl+V) and the check starts by itself. Paste up to 10 to compare a whole team.</p>
+    <p id="status" role="status" data-t>Paste a SteamID or a profile link (Ctrl+V) and the check starts by itself. Paste up to 10 to compare a whole team.</p>
     <div id="result" hidden></div>
     <div id="home" class="panels"></div>
   </main>
-  <footer class="wrap">The verdict is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.</footer>
+  <footer class="wrap" data-t>The verdict is a rough estimate, not proof of cheating: a strong new account may be an experienced player's second account.</footer>
 </body>
 </html>

@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const DAY = 24 * 60 * 60 * 1000;
 const YEAR = 365;
 export const MIN_MATCHES = 20;
@@ -56,47 +58,47 @@ export function assess({ steam, faceit, comments, leetify, friends, mates }, now
     && (atLeast(stats.kd, 1.5) || (atLeast(stats.kd, 1.3) && atLeast(stats.winrate, 60)) || atLeast(stats.elo, 2001));
   const strong = strongOnFaceit || atLeast(premier, HIGH_PREMIER) || atLeast(aim, STRONG_AIM);
 
-  if (steam?.vacBans || steam?.gameBans) add(30, 'VAC or game ban');
-  if (faceit?.bans?.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
-  if (comments?.authors >= 10) add(30, `${comments.authors} people wrote about cheats in the comments`);
+  if (steam?.vacBans || steam?.gameBans) add(30, t('VAC or game ban'));
+  if (faceit?.bans?.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, t('Faceit ban for cheating or smurfing'));
+  if (comments?.authors >= 10) add(30, t('{count} people wrote about cheats in the comments', { count: comments.authors }));
   // Each of these is enough for "Questionable", an old account and many hours do not outweigh it.
   let serious = reasons.some((reason) => reason.points >= 30);
-  if (comments?.authors >= 5 && comments.authors < 10) add(15, `${comments.authors} people wrote about cheats in the comments`);
+  if (comments?.authors >= 5 && comments.authors < 10) add(15, t('{count} people wrote about cheats in the comments', { count: comments.authors }));
 
-  if (under(age, 90)) add(5, 'Steam account is under 3 months old');
-  if (strong && under(age, 90)) add(25, 'Strong play on a brand new Steam account');
-  else if (strong && under(age, YEAR)) add(15, 'Strong play on a Steam account under a year old');
-  if (strongOnFaceit && under(daysSince(faceit.created, now), 90)) add(10, 'Strong play on a new Faceit account');
+  if (under(age, 90)) add(5, t('Steam account is under 3 months old'));
+  if (strong && under(age, 90)) add(25, t('Strong play on a brand new Steam account'));
+  else if (strong && under(age, YEAR)) add(15, t('Strong play on a Steam account under a year old'));
+  if (strongOnFaceit && under(daysSince(faceit.created, now), 90)) add(10, t('Strong play on a new Faceit account'));
   const rank = stats?.level >= 8 ? 'High Faceit level' : atLeast(premier, HIGH_PREMIER) ? 'High Premier rating' : null;
-  if (rank && under(hours, 200)) add(20, `${rank} with under 200 hours in CS2`);
-  else if (rank && under(hours, 500)) add(10, `${rank} with under 500 hours in CS2`);
-  if (atLeast(stats?.kd, 1.8)) add(10, 'K/D far above average');
-  else if (atLeast(stats?.kd, 1.5)) add(5, 'K/D above average');
-  if (atLeast(stats?.winrate, 65)) add(5, 'Very high win rate');
-  if (atLeast(stats?.hs, 65)) add(5, 'Very high headshot percentage');
+  if (rank && under(hours, 200)) add(20, t(`${rank} with under {hours} hours in CS2`, { hours: 200 }));
+  else if (rank && under(hours, 500)) add(10, t(`${rank} with under {hours} hours in CS2`, { hours: 500 }));
+  if (atLeast(stats?.kd, 1.8)) add(10, t('K/D far above average'));
+  else if (atLeast(stats?.kd, 1.5)) add(5, t('K/D above average'));
+  if (atLeast(stats?.winrate, 65)) add(5, t('Very high win rate'));
+  if (atLeast(stats?.hs, 65)) add(5, t('Very high headshot percentage'));
   const reaction = profile?.stats?.reaction_time_ms;
-  if (atLeast(aim, 95) || (reaction > 0 && reaction < 400)) add(10, 'Aim far above average on Leetify');
+  if (atLeast(aim, 95) || (reaction > 0 && reaction < 400)) add(10, t('Aim far above average on Leetify'));
 
   const jumps = Object.keys(METRICS).filter((key) => trend(leetify?.recent_matches ?? [], key)?.jump);
   if (jumps.length >= 2) {
-    add(15, `Suddenly better in the last ${LAST} matches: ${jumps.map((key) => METRICS[key].name).join(', ')}`);
+    add(15, t('Suddenly better in the last {count} matches: {names}', { count: LAST, names: jumps.map((key) => t(METRICS[key].name)).join(', ') }));
     serious = true; // an old account says nothing about who plays on it now
   }
 
   const banned = (list) => (list ?? []).filter((one) => one.vacBans || one.gameBans);
   const lastYear = (list) => banned(list).filter((one) => one.daysSinceLastBan < YEAR).length;
   const matesBanned = lastYear(mates);
-  if (matesBanned) add(matesBanned > 1 ? 10 : 5, `${matesBanned} recent ${matesBanned > 1 ? 'teammates' : 'teammate'} banned in the last year`);
+  if (matesBanned) add(matesBanned > 1 ? 10 : 5, t(`{count} recent ${matesBanned > 1 ? 'teammates' : 'teammate'} banned in the last year`, { count: matesBanned }));
   if (friends?.length >= 10) {
     const share = banned(friends).length / friends.length;
-    if (share >= 0.3) add(5, `${Math.round(share * 100)}% of friends have a ban`);
-    else if (lastYear(friends) >= 3 && lastYear(friends) / friends.length >= 0.05) add(5, `${lastYear(friends)} friends banned in the last year`);
+    if (share >= 0.3) add(5, t('{share}% of friends have a ban', { share: Math.round(share * 100) }));
+    else if (lastYear(friends) >= 3 && lastYear(friends) / friends.length >= 0.05) add(5, t('{count} friends banned in the last year', { count: lastYear(friends) }));
   }
 
   let trusted = false;
   if (!serious) {
-    if (atLeast(age, 5 * YEAR)) add(-15, 'Steam account is over 5 years old');
-    if (atLeast(hours, 2000)) add(-20, 'Over 2,000 hours in CS2');
+    if (atLeast(age, 5 * YEAR)) add(-15, t('Steam account is over 5 years old'));
+    if (atLeast(hours, 2000)) add(-20, t('Over 2,000 hours in CS2'));
     trusted = reasons.some((reason) => reason.points < 0);
   }
 

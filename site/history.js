@@ -1,7 +1,9 @@
 import { loadBans } from './api.js';
-import { date, el, plural, VERDICTS } from './ui.js';
+import { date, t, tError } from './i18n.js';
+import { el, plural, row, table, VERDICTS } from './ui.js';
 
 const KEY = 'checked-players';
+const NAMES = ['Player', 'Verdict', 'Ban since then', 'Checked', 'Note', 'Remove'].map((name) => t(name));
 const LIMIT = 100; // as many as one request about bans takes
 
 /** Players checked in this browser, the latest first. */
@@ -46,8 +48,8 @@ export function historyView() {
   function status({ steamid, bans: before }) {
     const now = bans?.[steamid];
     if (!now) return '–';
-    if (newlyBanned(before, now)) return el('b', { className: 'tag bad' }, `Banned ${plural(now.daysSinceLastBan, 'day')} ago`);
-    return bansOf(now) ? 'Already had a ban' : 'No ban';
+    if (newlyBanned(before, now)) return el('b', { className: 'tag bad' }, t('Banned {days} ago', { days: plural(now.daysSinceLastBan, 'day') }));
+    return bansOf(now) ? t('Already had a ban') : t('No ban');
   }
 
   function draw() {
@@ -62,25 +64,23 @@ export function historyView() {
     };
     const rows = players.map((player) => {
       const { steamid, name, verdict, time, note } = player;
-      const input = el('input', { value: note, placeholder: 'Add a note', ariaLabel: `Note about ${name}`, maxLength: 200 });
+      const input = el('input', { value: note, placeholder: t('Add a note'), ariaLabel: t('Note about {name}', { name }), maxLength: 200 });
       input.addEventListener('change', () => setNote(steamid, input.value.trim()));
-      const remove = el('button', { type: 'button', className: 'plain', ariaLabel: `Remove ${name}` }, '×');
+      const remove = el('button', { type: 'button', className: 'plain', ariaLabel: t('Remove {name}', { name }) }, '×');
       remove.addEventListener('click', () => change(read().filter((one) => one.steamid !== steamid)));
-      return el('tr', { className: verdict },
-        el('td', {}, el('a', { href: `?player=${steamid}` }, name)), el('td', {}, el('b', { className: 'result' }, VERDICTS[verdict])),
-        el('td', {}, status(player)), el('td', {}, date(time)), el('td', { className: 'wide' }, input), el('td', {}, remove));
+      return row(NAMES, [
+        el('td', { className: 'lead' }, el('a', { href: `?player=${steamid}` }, name)), el('td', { className: 'line-cell' }, el('b', { className: 'result' }, t(VERDICTS[verdict]))),
+        el('td', {}, status(player)), el('td', {}, date(time)), el('td', { className: 'wide' }, input), el('td', { className: 'corner' }, remove)], verdict);
     });
-    const clear = el('button', { type: 'button' }, 'Clear history');
+    const clear = el('button', { type: 'button' }, t('Clear history'));
     clear.addEventListener('click', () => {
-      if (confirm('Remove all checked players and notes from this browser?')) change([]);
+      if (confirm(t('Remove all checked players and notes from this browser?'))) change([]);
     });
     const banned = players.filter((player) => bans?.[player.steamid] && newlyBanned(player.bans, bans[player.steamid])).length;
-    box.replaceChildren(el('section', { className: 'panel' }, el('h3', {}, 'Checked players'),
-      ...(banned ? [el('p', { className: 'found bad' }, `${plural(banned, 'player')} banned after your check`)] : []),
-      el('div', { className: 'scroll' }, el('table', {},
-        el('thead', {}, el('tr', {}, ...['Player', 'Verdict', 'Ban since then', 'Checked', 'Note', ''].map((title) => el('th', { scope: 'col' }, title)))),
-        el('tbody', {}, ...rows)))),
-    el('div', { className: 'panel note more' }, el('span', {}, `${failed ? `${failed} ` : ''}The history and notes are stored only in this browser.`), clear));
+    box.replaceChildren(el('section', { className: 'panel' }, el('h2', {}, t('Checked players')),
+      ...(banned ? [el('p', { className: 'found bad' }, t('{players} banned after your check', { players: plural(banned, 'player'), count: banned }))] : []),
+      table(t('Checked players'), NAMES, rows)),
+    el('div', { className: 'panel note more' }, el('span', {}, `${failed ? `${failed} ` : ''}${t('The history and notes are stored only in this browser.')}`), clear));
   }
 
   draw();
@@ -89,7 +89,7 @@ export function historyView() {
     loadBans(players.map((player) => player.steamid)).then((answer) => {
       bans = answer;
     }, (error) => {
-      failed = `Bans: ${error.message}`;
+      failed = `${t('Bans')}: ${tError(error.message)}`;
     }).then(draw);
   }
   return box;

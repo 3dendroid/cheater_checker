@@ -1,8 +1,9 @@
+import { number, t } from './i18n.js';
 import { credit } from './leetify.js';
-import { el, note, panel, ring, tile } from './ui.js';
+import { el, note, panel, ring, row, table, tile } from './ui.js';
 
-const percent = (value) => `${(value * 100).toFixed(1)}%`;
-const plain = (digits) => (value) => value.toFixed(digits);
+const percent = (value) => `${number(value * 100, 1, 1)}%`;
+const plain = (digits) => (value) => number(value, digits, digits);
 const ratio = (part, whole) => (player) => (player[whole] ? player[part] / player[whole] : null);
 const share = (key) => [(player) => player[key] ?? null, percent];
 const LOWER = true; // a smaller value is better
@@ -10,8 +11,8 @@ const LOWER = true; // a smaller value is better
 // Name: [value of one player in one match, how to write it, is lower better]
 const STATS = {
   Aim: {
-    'Time to damage': [(player) => player.reaction_time || null, (value) => `${Math.round(value * 1000)} ms`, LOWER],
-    Preaim: [(player) => player.preaim || null, (value) => `${value.toFixed(2)}°`, LOWER],
+    'Time to damage': [(player) => player.reaction_time || null, (value) => t('{value} ms', { value: Math.round(value * 1000) }), LOWER],
+    Preaim: [(player) => player.preaim || null, (value) => `${number(value, 2, 2)}°`, LOWER],
     'Head accuracy': share('accuracy_head'),
     'Accuracy, enemy spotted': share('accuracy_enemy_spotted'),
     'Accuracy, all shots': share('accuracy'),
@@ -55,26 +56,26 @@ export function compareStat(matches, steamid, read, lowerIsBetter) {
 }
 
 export function compareView({ lobby }, steamid) {
-  if (lobby === null) return [note('This player is not on Leetify, so there is nothing to compare.')];
+  if (lobby === null) return [note(t('This player is not on Leetify, so there is nothing to compare.'))];
   const groups = Object.entries(STATS).map(([group, stats]) => [group, Object.entries(stats).flatMap(([name, [read, write, lower]]) => {
     const result = compareStat(lobby, steamid, read, lower);
     return result ? [{ ...result, name, write }] : [];
   })]).filter(([, stats]) => stats.length);
-  if (!groups.length) return [note('Leetify has no details of the recent matches of this player.'), credit(steamid)];
+  if (!groups.length) return [note(t('Leetify has no details of the recent matches of this player.')), credit(steamid)];
 
   const beats = ({ beaten }) => `${Math.round(beaten * 100)}%`;
   const top = groups.flatMap(([, stats]) => stats).sort((a, b) => b.beaten - a.beaten).slice(0, 3);
-  const heading = (name) => el('th', { scope: 'col' }, name);
-  const table = ([group, stats]) => el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, 'Leetify'), el('h3', {}, group),
-    el('div', { className: 'scroll' }, el('table', { className: 'compare' },
-      el('thead', {}, el('tr', {}, ...['Stat', 'Player', 'Others', 'Better than'].map(heading))),
-      el('tbody', {}, ...stats.map(({ name, own, others, beaten, write }) => el('tr', {},
-        el('td', {}, name), el('td', {}, el('b', {}, write(own))), el('td', {}, write(others)), el('td', {}, ring(beaten * 100), beats({ beaten }))))))));
+  const names = ['Stat', 'Player', 'Others', 'Better than'].map((name) => t(name));
+  const section = ([group, stats]) => el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, 'Leetify'), el('h3', {}, t(group)),
+    table(t(group), names, stats.map(({ name, own, others, beaten, write }) => row(names, [
+      el('td', {}, name), el('td', {}, el('b', {}, write(own))), el('td', {}, write(others)),
+      el('td', {}, ring(beaten * 100), beats({ beaten }))])), 'compare'));
   return [
-    panel('Leetify', 'Top stats', ...top.map((stat) => tile(stat.name, stat.write(stat.own), {
-      note: `Others ${stat.write(stat.others)}. Better than ${beats(stat)}`, circle: ring(stat.beaten * 100, beats(stat)) }))),
-    ...groups.map(table),
-    note(`Averages of the last ${lobby.length === 1 ? 'match' : `${lobby.length} matches`}. Others are the players of the same matches. A few matches vary a lot.`),
+    panel('Leetify', t('Top stats'), ...top.map((stat) => tile(stat.name, stat.write(stat.own), {
+      note: t('Others {value}. Better than {percent}', { value: stat.write(stat.others), percent: beats(stat) }), circle: ring(stat.beaten * 100, beats(stat)) }))),
+    ...groups.map(section),
+    note(t('Averages of the last {matches}. Others are the players of the same matches. A few matches vary a lot.',
+      { matches: lobby.length === 1 ? 'match' : `${lobby.length} matches`, count: lobby.length })),
     credit(steamid),
   ];
 }
