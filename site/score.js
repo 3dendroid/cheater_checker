@@ -1,6 +1,8 @@
 const DAY = 24 * 60 * 60 * 1000;
 const YEAR = 365;
 export const MIN_MATCHES = 20;
+export const WARN_FROM = 30;
+export const BAD_FROM = 60;
 
 const daysSince = (time, now) => (time ? (now - time) / DAY : null);
 // Hidden values are null, and `null < 90` is true in JavaScript.
@@ -8,7 +10,7 @@ const under = (value, limit) => value !== null && value < limit;
 const atLeast = (value, limit) => value !== null && value >= limit;
 
 /** Verdict (ok, warn, bad or unknown), score 0-100 and the reasons with their points. */
-export function assess({ steam, faceit }, now = Date.now()) {
+export function assess({ steam, faceit, comments }, now = Date.now()) {
   const reasons = [];
   const add = (points, text) => reasons.push({ points, text });
 
@@ -18,12 +20,12 @@ export function assess({ steam, faceit }, now = Date.now()) {
   const strong = stats !== null
     && (atLeast(stats.kd, 1.5) || (atLeast(stats.kd, 1.3) && atLeast(stats.winrate, 60)) || atLeast(stats.elo, 2001));
 
-  if (steam?.vacBans || steam?.gameBans) {
-    if (steam.daysSinceLastBan < 3 * YEAR) add(30, 'VAC or game ban in the last 3 years');
-    else add(15, 'Old VAC or game ban');
-  }
+  if (steam?.vacBans || steam?.gameBans) add(30, 'VAC or game ban');
   if (faceit?.bans?.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
-  const seriousBan = reasons.some((reason) => reason.points >= 30);
+  if (comments?.authors >= 10) add(30, `${comments.authors} people wrote about cheats in the comments`);
+  // Each of these is enough for "Questionable", an old account and many hours do not outweigh it.
+  const serious = reasons.some((reason) => reason.points >= 30);
+  if (comments?.authors >= 5 && comments.authors < 10) add(15, `${comments.authors} people wrote about cheats in the comments`);
 
   if (under(age, 90)) add(5, 'Steam account is under 3 months old');
   if (strong && under(age, 90)) add(25, 'Strong play on a brand new Steam account');
@@ -37,7 +39,7 @@ export function assess({ steam, faceit }, now = Date.now()) {
   if (atLeast(stats?.hs ?? null, 65)) add(5, 'Very high headshot percentage');
 
   let trusted = false;
-  if (!seriousBan) {
+  if (!serious) {
     if (atLeast(age, 5 * YEAR)) add(-15, 'Steam account is over 5 years old');
     if (atLeast(hours, 2000)) add(-20, 'Over 2,000 hours in CS2');
     trusted = reasons.some((reason) => reason.points < 0);
@@ -47,8 +49,8 @@ export function assess({ steam, faceit }, now = Date.now()) {
   const score = Math.min(100, Math.max(0, total));
   const enoughData = stats !== null && (age !== null || hours !== null);
   let verdict = 'ok';
-  if (score >= 60) verdict = 'bad';
-  else if (score >= 30) verdict = 'warn';
+  if (score >= BAD_FROM) verdict = 'bad';
+  else if (score >= WARN_FROM) verdict = 'warn';
   else if (!enoughData && !trusted) verdict = 'unknown';
   return { verdict, score, reasons };
 }

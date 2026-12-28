@@ -45,3 +45,20 @@ test('no Faceit is unknown for a new account', () =>
   assert.equal(verdict({ created: ago(60), hours: 85 }, null), 'unknown'));
 test('works when Steam failed', () => assert.equal(verdict(null, {}), 'unknown'));
 test('works without Faceit bans data', () => assert.equal(verdict({}, { bans: null }), 'ok'));
+
+test('any VAC or game ban is at least questionable, however old', () => {
+  for (const ban of [{ vacBans: 1 }, { gameBans: 1 }]) {
+    const result = assess(player({ created: ago(4000), hours: 5000, daysSinceLastBan: 3499, ...ban }), NOW);
+    assert.equal(result.score, 30);
+    assert.equal(result.verdict, 'warn');
+  }
+});
+test('ten people writing about cheats are a strong sign, a few are not', () => {
+  const score = (authors, steam) => assess({ ...player(steam), comments: { authors } }, NOW).score;
+  assert.equal(score(10, { created: ago(4000), hours: 5000 }), 30);
+  assert.equal(score(9, { created: ago(4000), hours: 5000 }), 0);
+  assert.equal(score(9), 15);
+  assert.equal(score(4), 0);
+  assert.equal(score(10, { vacBans: 1 }), 60);
+});
+test('closed comments change nothing', () => assert.equal(assess({ ...player(), comments: null }, NOW).score, 0));

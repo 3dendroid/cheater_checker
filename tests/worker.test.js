@@ -8,6 +8,7 @@ const env = { STEAM_KEY: 'steam-secret', FACEIT_KEY: 'faceit-secret', LEETIFY_KE
 
 const replies = () => ({
   ResolveVanityURL: { response: { success: 1, steamid: ID } },
+  '/comment/Profile/': { success: false, error: 'This profile is private.' },
   GetPlayerSummaries: { response: { players: [{
     personaname: 'Rabscuttle', avatarfull: 'https://avatars.steamstatic.com/a.jpg',
     profileurl: 'https://steamcommunity.com/id/GabeLoganNewell/', communityvisibilitystate: 3, timecreated: 1063407589 }] } },
@@ -53,6 +54,7 @@ test('collects Steam and Faceit data', async () => {
       wins: 44, adr: 91.5, clutches: [{ wins: 6, count: 10 }, { wins: 2, count: 9 }], entry: { wins: 30, count: 50, rounds: 400 },
       bans: [{ reason: 'smurfing', start: Date.UTC(2026, 11, 1) }],
       maps: [{ name: 'Mirage', matches: 40, winrate: 70, kd: 1.8 }] },
+    comments: null,
     errors: [],
   });
 });
@@ -198,4 +200,33 @@ test('lobby returns the players of the last matches and skips missing matches', 
 });
 test('teammates and lobby of a player unknown to Leetify are null', async () => {
   for (const name of ['teammates', 'lobby']) assert.deepEqual((await view(name, { '/v3/profile?': 404 })).data, { [name]: null });
+});
+
+const comment = (author, text) => `<div data-panel="{}" class="commentthread_comment responsive_body_text   " id="comment_1" style="">
+  <a href="https://steamcommunity.com/profiles/1" data-miniprofile="${author}"><img src="a.jpg"></a>
+  <a class="commentthread_author_link" data-miniprofile="${author}"><bdi>cheater</bdi></a>
+  <div class="commentthread_comment_timestamp" data-timestamp="1765763214">Dec 14</div>
+  <div class="commentthread_comment_text" id="comment_content_1">
+    ${text}   </div></div>`;
+const comments = async (...list) => (await call(ID, { ...replies(), '/comment/Profile/': {
+  success: true, total_count: 150, comments_html: list.map(([author, text]) => comment(author, text)).join('') } })).data.comments;
+
+test('counts the people who write about cheats, not their comments', async () => {
+  const owner = String(BigInt(ID) - 76561197960265728n);
+  assert.deepEqual(await comments([5, '-rep cheater &amp; <b>wh</b><br>'], [5, 'CHEATER'], [6, 'hi'], [owner, 'i am a cheater']), {
+    total: 150, checked: 4, authors: 1,
+    quotes: [{ text: '-rep cheater & wh', time: 1765763214000 }, { text: 'CHEATER', time: 1765763214000 }] });
+});
+test('finds comments about cheats in real wording', async () => {
+  const yes = ['-rep cheats', 'cheather', '-rep cheeetiiiii', '-rep wh aimlock', 'nice wh', 'walling on cs2', '-REP walhack', '-rep wallhacker',
+    'orospu hileci', 'читр лох', 'Петух с читами', 'хуеплет с читом', 'с читаком в тиме', 'ты же с софтом бегаешь', 'использующий вх', 'валлхак'];
+  const no = ['+rep not a cheater', 'he is not cheating', 'не читер', 'играет без читов', '+Rep Crazy aim!', '-rep aim noob', 'читать умеешь?',
+    'почитай правила', 'what a player', 'сдохни от передоза', 'while true', 'считаю нормальный'];
+  for (const text of yes) assert.equal((await comments([5, text])).authors, 1, text);
+  for (const text of no) assert.equal((await comments([5, text])).authors, 0, text);
+});
+test('failed comments keep the rest', async () => {
+  const { data } = await call(ID, { ...replies(), '/comment/Profile/': 429 });
+  assert.equal(data.steam.name, 'Rabscuttle');
+  assert.deepEqual(data.errors, ['Steam comments: too many requests']);
 });

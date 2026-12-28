@@ -75,6 +75,15 @@ function accountCard({ steam, faceit }) {
   return card('s12', 'Account', '', el('div', { className: 'tiles four' }, ...tiles));
 }
 
+function commentsCard(comments) {
+  if (!comments?.quotes.length) return null;
+  const { authors, checked, total, quotes } = comments;
+  return card('s12', 'Comments about cheating', `Steam, ${checked < total ? `last ${checked} of ${total}` : `all ${total}`} comments`,
+    el('p', {}, `${authors} ${authors === 1 ? 'person' : 'different people'} wrote about cheats. The latest:`),
+    el('ul', { className: 'quotes' }, ...quotes.map(({ text, time }) => el('li', {}, el('span', {}, text), el('small', {}, time ? date(time) : '')))),
+    el('p', { className: 'hint' }, 'Found by keywords. Good players are accused too, so read them.'));
+}
+
 function matchesCard(leetify) {
   const matches = (leetify?.recent_matches ?? []).slice(0, 10).reverse();
   const strip = matches.map(({ map_name: map, outcome, score, finished_at: time }) =>
@@ -115,7 +124,7 @@ function weaponCards(stats) {
 }
 
 /** `leetify` and `stats` are undefined while they load, null when there are none and an Error when they failed. */
-export function dashboard({ steamid, steam, faceit, errors }, answers = {}) {
+export function dashboard({ steamid, steam, faceit, comments, errors }, answers = {}) {
   const leetify = answers.leetify instanceof Error ? null : answers.leetify;
   const stats = answers.stats instanceof Error ? null : answers.stats;
   const totals = stats?.totals ?? {};
@@ -146,6 +155,7 @@ export function dashboard({ steamid, steam, faceit, errors }, answers = {}) {
   const loading = answers.leetify === undefined || answers.stats === undefined;
   const cards = [
     steam || faceit ? accountCard({ steam, faceit }) : null,
+    commentsCard(comments),
     !has(kd) ? null : card('s3', 'K/D', from(faceit?.kd), dial(shown(kd), share(kd, kd + 1), 'Kills against deaths', 'versus'),
       ...tag(mark(faceit?.kd, 1.5, 1.8))),
     !has(aim) ? null : card('s3', 'Aim', 'Leetify', dial(shown(aim, '', 1), aim, 'Out of 100, 50 is average')),

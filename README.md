@@ -33,6 +33,10 @@ javascript:location.href='https://3dendroid.github.io/cheater_checker/?player='+
 Players can hide their hours, friends and stats on Steam, and Leetify does not know every player. The page says so when data is missing.
 Leetify stats do not change the score.
 
+The score goes from 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable, from 60 suspicious. Any VAC or game ban,
+or 10 different people writing about cheats in the profile comments, gives at least 30, whatever the age of the account. The comments are
+found by keywords among the last 100, if the player leaves them open. Good players are accused too, so the page shows the comments.
+
 ## How it works
 
 `site/` is a static page on GitHub Pages. `worker/index.js` is a Cloudflare Worker that holds the API keys and asks Steam, Faceit

@@ -26,8 +26,9 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 - Score 0-100: under 30 "Not suspicious", 30-59 "Questionable", 60 and more "Suspicious".
 - Combinations give the points. A new account or a good K/D alone gives almost none.
 - Faceit stats count from 20 matches.
-- An old account and many hours lower the score, but never after a recent VAC or game ban or a cheating or smurfing
-  ban on Faceit. Those give at least "Questionable".
+- An old account and many hours lower the score, but never after a VAC or game ban, a cheating or smurfing ban on Faceit
+  or 10 different people writing about cheats in the profile comments. Those give at least "Questionable".
+- 5 to 9 such people add 15 points, which an old account can outweigh.
 - Hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
 - If Steam or Faceit fails, the rest is still shown with a note.
 

@@ -1,6 +1,6 @@
 import { WORKER_URL } from './config.js';
 import { parsePlayer } from './parse.js';
-import { assess } from './score.js';
+import { assess, BAD_FROM, WARN_FROM } from './score.js';
 import { tabs } from './tabs.js';
 import { el, plural } from './ui.js';
 
@@ -30,9 +30,24 @@ function profileLink(name, url, className) {
   return url?.startsWith('https://') ? [el('a', { href: url, target: '_blank', rel: 'noopener', className }, name)] : [];
 }
 
+/** The score on a line from 0 to 100 with the limits of the verdicts. */
+function scale(score) {
+  const at = (node, percent) => {
+    node.style.left = `${percent}%`;
+    return node;
+  };
+  const line = el('div', { className: 'line-100' }, at(el('i'), score));
+  line.style.setProperty('--warn', `${WARN_FROM}%`);
+  line.style.setProperty('--bad', `${BAD_FROM}%`);
+  return el('div', { className: 'scale' }, line,
+    el('div', { className: 'marks' }, ...[0, WARN_FROM, BAD_FROM, 100].map((value) => at(el('span', {}, value), value))),
+    el('p', { className: 'caption' }, '0: nothing suspicious, 100: very suspicious'),
+    el('p', { className: 'caption' }, `From ${WARN_FROM} questionable, from ${BAD_FROM} suspicious`));
+}
+
 /** Player, score, reasons and bans. */
-function sidebar({ steam, faceit, steamid }) {
-  const { verdict, score, reasons } = assess({ steam, faceit });
+function sidebar({ steam, faceit, comments, errors, steamid }) {
+  const { verdict, score, reasons } = assess({ steam, faceit, comments });
   const unknown = verdict === 'unknown';
 
   const player = el('header', { className: 'player' });
@@ -41,13 +56,10 @@ function sidebar({ steam, faceit, steamid }) {
     el('h2', {}, steam?.name ?? faceit?.nickname ?? steamid),
     el('p', {}, steam?.created ? `Since ${new Date(steam.created).getFullYear()}` : 'Creation date hidden')));
 
-  const bar = el('div', { className: 'bar' }, el('i'));
-  bar.firstChild.style.width = `${unknown ? 0 : score}%`;
   const card = el('div', { className: `verdict ${verdict}` }, player,
     el('p', { className: 'score' }, unknown ? '?' : String(score), el('small', {}, unknown ? '' : '/100')),
     el('p', { className: 'label' }, VERDICTS[verdict]),
-    bar,
-    el('p', { className: 'caption' }, unknown ? 'Too little is public to judge' : 'Suspicion score, lower is better'));
+    unknown ? el('p', { className: 'caption' }, 'Too little is public to judge') : scale(score));
 
   if (reasons.length) {
     card.append(section('Breakdown', rows(reasons.map(({ points, text }) => [text, points > 0 ? `+${points}` : `−${-points}`]))));
@@ -57,6 +69,8 @@ function sidebar({ steam, faceit, steamid }) {
     flags.push(['VAC bans', steam.vacBans || 'None'], ['Game bans', steam.gameBans || 'None']);
     if (steam.vacBans || steam.gameBans) flags.push(['Last ban', `${plural(steam.daysSinceLastBan, 'day')} ago`]);
     if (steam.level !== null && steam.level !== undefined) flags.push(['Steam level', steam.level]);
+    if (comments) flags.push(['Accused by', comments.authors === 1 ? '1 person' : `${comments.authors} people`]);
+    else if (comments === null) flags.push(['Comments', errors.some((text) => text.startsWith('Steam comments')) ? 'No data' : 'Closed']);
     flags.push(['Profile visibility', steam.private ? 'Private' : 'Public']);
   }
   if (faceit) flags.push(['Faceit bans', !faceit.bans ? 'No data' : faceit.bans.map((ban) => ban.reason || 'no reason given').join(', ') || 'None']);

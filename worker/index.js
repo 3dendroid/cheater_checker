@@ -100,6 +100,51 @@ async function steamData(env, steamid) {
   };
 }
 
+const ACCOUNT_BASE = 76561197960265728n;
+// Tested on lower case text with every repeated letter reduced to one: "Wallhack" is "walhack", "cheeeter" is "cheter".
+const WORD_START = '(?<![\\p{L}\\d])';
+const WORD_END = '(?![\\p{L}\\d])';
+const CHEAT_WORDS = [
+  `${WORD_START}chea?t`, 'hack', `${WORD_START}(wh|wals|waling)${WORD_END}`, '(aim|triger|spin) ?(bot|lock|lok)',
+  `${WORD_START}hile(ci|li|yi|ler)?${WORD_END}`, // Turkish
+  `${WORD_START}чит(?!а(?![кмх]))`, `${WORD_START}(софт(а|ом|е|ер|ера)?|вх)${WORD_END}`, 'хак(?!ас)', '(аим|спин|тригер) ?(бот|лок)',
+].join('|');
+const CHEATING = new RegExp(CHEAT_WORDS, 'u');
+const NOT_CHEATING = new RegExp(`${WORD_START}(not|no|isnt|isn't|never|without|не|без|нет) (a |the )?(${CHEAT_WORDS})`, 'gu');
+const PRAISE = /^\W*\+ ?(rep|реп)/u;
+
+function plainText(html) {
+  const symbols = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' };
+  return html.replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Math.min(code, 0x10ffff)))
+    .replace(/&(amp|lt|gt|quot|nbsp);/g, (_, name) => symbols[name])
+    .replace(/\s+/g, ' ').trim();
+}
+
+function accusesOfCheating(text) {
+  const simple = text.toLowerCase().replace(/(\p{L})\1+/gu, '$1');
+  return !PRAISE.test(simple) && CHEATING.test(simple.replace(NOT_CHEATING, ' '));
+}
+
+/** Comments about cheating among the last 100 of the profile page, null when the comments are closed. The Steam API has no comments. */
+async function cheatingComments(steamid) {
+  const page = await getJson('Steam comments', `https://steamcommunity.com/comment/Profile/render/${steamid}/-1/?start=0&count=100`);
+  if (!page.success) return null;
+  const owner = String(BigInt(steamid) - ACCOUNT_BASE);
+  const comments = (page.comments_html ?? '').split('class="commentthread_comment responsive_body_text').slice(1).map((html) => ({
+    author: html.match(/data-miniprofile="(\d+)"/)?.[1],
+    time: Number(html.match(/data-timestamp="(\d+)"/)?.[1]) * 1000 || null,
+    text: plainText(html.match(/id="comment_content_\d+">([\s\S]*?)<\/div>/)?.[1] ?? ''),
+  }));
+  const found = comments.filter(({ author, text }) => author !== owner && accusesOfCheating(text));
+  return {
+    total: page.total_count ?? comments.length,
+    checked: comments.length,
+    authors: new Set(found.map((comment) => comment.author)).size, // one person may write many times
+    quotes: found.slice(0, 5).map(({ text, time }) => ({ text: text.slice(0, 200), time })),
+  };
+}
+
 const faceitPlayer = (env, steamid) => orIfMissing(faceit(env, `/players?game=cs2&game_player_id=${steamid}`), null);
 
 async function faceitData(env, steamid, errors) {
@@ -254,13 +299,15 @@ async function lookUp(env, id) {
     steamid = response.steamid;
   }
   const errors = [];
-  const [fromSteam, fromFaceit] = await Promise.allSettled([steamData(env, steamid), faceitData(env, steamid, errors)]);
+  const [fromSteam, fromFaceit, fromComments] = await Promise.allSettled([
+    steamData(env, steamid), faceitData(env, steamid, errors), cheatingComments(steamid)]);
   if (fromSteam.status === 'fulfilled' && fromSteam.value === null) return null;
   return {
     steamid,
     steam: fromSteam.value ?? null,
     faceit: fromFaceit.value ?? null,
-    errors: [...errors, ...[[fromSteam, 'Steam'], [fromFaceit, 'Faceit']]
+    comments: fromComments.value ?? null,
+    errors: [...errors, ...[[fromSteam, 'Steam'], [fromFaceit, 'Faceit'], [fromComments, 'Steam comments']]
       .filter(([result]) => result.status === 'rejected')
       .map(([result, site]) => (result.reason instanceof ApiError ? result.reason.message : `${site}: unexpected response`))],
   };

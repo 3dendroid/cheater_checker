@@ -46,6 +46,11 @@ h2 { font-size: 17px; overflow-wrap: anywhere; }
   text-transform: uppercase; letter-spacing: .05em; color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); }
 .bar { height: 3px; margin-bottom: 6px; background: #ffffff1f; }
 .bar i { display: block; height: 100%; background: var(--tone); }
+.line-100 { position: relative; height: 8px; margin: 0 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #2fdc5a99 var(--warn), #ffb92099 0 var(--bad), #ff5b5599 0); }
+.line-100 i { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #0009; }
+.marks { position: relative; height: 18px; margin: 5px 8px 4px; font-size: 11px; color: #b9c0cb; }
+.marks span { position: absolute; transform: translateX(-50%); }
 .verdict section { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ffffff1f; }
 .verdict h3, h4, .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .verdict h3 { color: #b9c0cb; }
@@ -146,6 +151,11 @@ tbody td:first-child { border-left: 2px solid var(--tone); }
 .card dt { color: var(--muted); }
 .card dd { white-space: nowrap; }
 .big { font-size: 34px; font-weight: 800; line-height: 1.2; }
+.quotes { margin: 10px 0; padding: 0; list-style: none; }
+.quotes li { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-top: 1px solid #ffffff14; }
+.quotes span { min-width: 0; overflow-wrap: anywhere; }
+.quotes small { flex: none; color: var(--muted); }
+.hint { color: var(--muted); font-size: 12px; }
 .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; text-transform: uppercase; color: var(--tone);
   background: color-mix(in srgb, var(--tone) 15%, transparent); }
 .s3 > .tag { display: block; width: fit-content; margin: 8px auto 0; }
