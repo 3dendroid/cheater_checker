@@ -2,7 +2,7 @@ import { compareView } from './compare.js';
 import { WORKER_URL } from './config.js';
 import { dashboard, ranksCard } from './dashboard.js';
 import { competitiveRanks, credit, signed } from './leetify.js';
-import { date, el, mapImage, mapName, note, panel, picture, plural } from './ui.js';
+import { date, el, mapImage, mapName, note, OLD_SERVER, panel, picture, plural } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const count = (value) => (value === null || value === undefined ? '–' : value.toLocaleString('en', { maximumFractionDigits: 2 }));
@@ -176,7 +176,7 @@ async function load(steamid, view) {
     throw new Error('The check server is not responding.');
   }
   if (data.error && data.error !== 'Unknown request') throw new Error(data.error);
-  if (!(view in data)) throw new Error('The check server runs an old version. Paste worker/index.js into Cloudflare again.');
+  if (!(view in data)) throw new Error(OLD_SERVER);
   return data[view];
 }
 

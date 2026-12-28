@@ -1,3 +1,4 @@
+export const OLD_SERVER = 'The check server runs an old version. Paste worker/index.js into Cloudflare again.';
 export const DAY = 24 * 60 * 60 * 1000;
 
 /** Text always goes in as text: names come from other people. */

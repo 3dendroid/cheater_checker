@@ -1,6 +1,6 @@
 import { leetifyPanels, rankImage, signed } from './leetify.js';
 import { MIN_MATCHES } from './score.js';
-import { DAY, age, date, el, mapImage, mapName, note, picture, ring, tile } from './ui.js';
+import { DAY, age, date, el, mapImage, mapName, note, OLD_SERVER, picture, ring, tile } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const has = (value) => value !== null && value !== undefined && !Number.isNaN(value);
@@ -176,6 +176,7 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
     ...weaponCards(stats),
   ];
   return [
+    ...(comments === undefined ? [el('p', { className: 'panel note bad' }, OLD_SERVER)] : []),
     el('div', { className: 'dash' }, ...cards.filter(Boolean)),
     ...(loading ? [note('Loading…')] : []),
     ...notes.map((text) => note(text)),
