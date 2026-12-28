@@ -20,7 +20,7 @@ function section(title, ...children) {
 
 function rows(entries) {
   const list = el('dl');
-  for (const [name, value] of entries) list.append(el('div', {}, el('dt', {}, name), el('dd', {}, String(value))));
+  for (const [name, value] of entries) list.append(el('div', {}, el('dt', {}, name), el('dd', {}, value instanceof Node ? value : String(value))));
   return list;
 }
 
@@ -28,22 +28,21 @@ function profileLink(name, url, className) {
   return url?.startsWith('https://') ? [el('a', { href: url, target: '_blank', rel: 'noopener', className }, name)] : [];
 }
 
-/** The score on a line from 0 to 100 with the limits of the verdicts. */
+/** The score as a place on a line coloured by the verdicts, without the number. */
 function scale(score) {
-  const at = (node, percent) => {
-    node.style.left = `${percent}%`;
-    return node;
-  };
-  const line = el('div', { className: 'line-100' }, at(el('i'), score));
+  const line = el('div', { className: 'line-100' }, el('i'));
+  line.firstChild.style.left = `${score}%`;
   line.style.setProperty('--from-warn', `${WARN_FROM}%`);
   line.style.setProperty('--from-bad', `${BAD_FROM}%`);
   return el('div', { className: 'scale' }, line,
-    el('div', { className: 'marks' }, ...[0, WARN_FROM, BAD_FROM, 100].map((value) => at(el('span', {}, value), value))),
-    el('p', { className: 'caption' }, '0: nothing suspicious, 100: very suspicious'),
-    el('p', { className: 'caption' }, `From ${WARN_FROM} questionable, from ${BAD_FROM} suspicious`));
+    el('p', { className: 'ends caption' }, el('span', {}, 'Nothing suspicious'), el('span', {}, 'Very suspicious')));
 }
 
-/** Player, score, reasons and bans. */
+/** Whether a reason raises or lowers the suspicion. */
+const direction = (points) => el('span', { className: points > 0 ? 'bad sign' : 'ok sign', role: 'img',
+  ariaLabel: points > 0 ? 'More suspicious' : 'Less suspicious' }, points > 0 ? '▲' : '▼');
+
+/** Player, verdict, reasons and bans. */
 function verdictCard({ steam, faceit, comments, errors, steamid }, { verdict, score, reasons }, loading) {
   const unknown = verdict === 'unknown';
   const player = el('header', { className: 'player' }, ...avatar(steam?.avatar, 76), el('div', {},
@@ -51,13 +50,12 @@ function verdictCard({ steam, faceit, comments, errors, steamid }, { verdict, sc
     el('p', {}, steam?.created ? `Since ${new Date(steam.created).getFullYear()}` : 'Creation date hidden')));
 
   const card = el('div', { className: `verdict ${verdict}` }, player,
-    el('p', { className: 'score' }, unknown ? '?' : String(score), el('small', {}, unknown ? '' : '/100')),
     el('p', { className: 'label' }, VERDICTS[verdict]),
     unknown ? el('p', { className: 'caption' }, 'Too little is public to judge') : scale(score),
     ...(loading ? [el('p', { className: 'caption' }, 'Checking Leetify and friends…')] : []));
 
   if (reasons.length) {
-    card.append(section('Breakdown', rows(reasons.map(({ points, text }) => [text, points > 0 ? `+${points}` : `−${-points}`]))));
+    card.append(section('Breakdown', rows(reasons.map(({ points, text }) => [text, direction(points)]))));
   }
   const flags = [];
   if (steam) {

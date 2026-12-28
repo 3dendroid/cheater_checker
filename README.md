@@ -31,7 +31,8 @@ Players can hide their hours, friends and stats on Steam, and Leetify does not k
 
 ### Score
 
-From 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable, from 60 suspicious.
+From 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable, from 60 suspicious. The page shows it as a place on a
+scale, without the number.
 
 - Strong play on Faceit, in Premier or by Leetify aim counts when the Steam account is new or has few hours.
 - Any VAC or game ban, a Faceit ban for cheating, or 10 different people writing about cheats in the profile comments

@@ -23,7 +23,7 @@
   --faceit: #ff5a14;
   --neutral: #8a93a5;
   --tone: var(--neutral);
-  /* Text sizes: 11 and 12 for labels, 14 for text, 17 for headings, 26, 36 and 52 for numbers. Corners: 4, 8 and 12. */
+  /* Text sizes: 11 and 12 for labels, 14 for text, 17 for headings, 26 and 36 for numbers. Corners: 4, 8 and 12. */
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: linear-gradient(160deg, #0a0d18, #0b1020 45%, #07080e) fixed; color: var(--text); font: 14px/1.45 Inter, system-ui, sans-serif; }
@@ -58,10 +58,8 @@ aside { background: var(--panel); border: 1px solid var(--line); border-radius: 
 .player img { border-radius: 4px; border: 1px solid var(--tone); }
 .player p, .caption { color: var(--soft); font-size: 12px; }
 h2 { font-size: 17px; overflow-wrap: anywhere; }
-.score, .label, .caption { text-align: center; }
-.score { margin-top: 16px; font-size: 52px; font-weight: 800; line-height: 1.1; color: var(--tone); }
-.score small { font-size: 17px; }
-.label { width: fit-content; margin: 6px auto 12px; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 800;
+.label, .caption { text-align: center; }
+.label { width: fit-content; margin: 18px auto 16px; padding: 6px 14px; border-radius: 4px; font-size: 17px; font-weight: 800;
   text-transform: uppercase; letter-spacing: .05em; color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); }
 .bar { height: 3px; margin-bottom: 6px; background: var(--track); }
 .bar i { display: block; height: 100%; background: var(--tone); }
@@ -69,8 +67,8 @@ h2 { font-size: 17px; overflow-wrap: anywhere; }
     background: linear-gradient(90deg, color-mix(in srgb, var(--good) 60%, transparent) var(--from-warn),
     color-mix(in srgb, var(--warn) 60%, transparent) 0 var(--from-bad), color-mix(in srgb, var(--bad) 60%, transparent) 0); }
 .line-100 i { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px #0009; }
-.marks { position: relative; height: 18px; margin: 5px 8px 4px; font-size: 11px; color: var(--soft); }
-.marks span { position: absolute; transform: translateX(-50%); }
+.ends { display: flex; justify-content: space-between; margin: 8px 8px 0; }
+.sign { color: var(--tone); }
 .verdict section { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--track); }
 .verdict h3, h4, .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .verdict h3 { color: var(--soft); }

@@ -24,10 +24,10 @@ function write(players) {
 const bansOf = (steam) => (steam ? steam.vacBans + steam.gameBans : null);
 
 /** `bans` stays as it was at the first check, to notice a later ban. */
-export function remember({ steamid, steam, faceit }, { score, verdict }) {
+export function remember({ steamid, steam, faceit }, { verdict }) {
   const players = read();
   const before = players.find((player) => player.steamid === steamid);
-  write([{ steamid, name: steam?.name ?? faceit?.nickname ?? steamid, score, verdict, time: Date.now(),
+  write([{ steamid, name: steam?.name ?? faceit?.nickname ?? steamid, verdict, time: Date.now(),
     bans: before?.bans ?? bansOf(steam), note: before?.note ?? '' }, ...players.filter((player) => player !== before)]);
 }
 
@@ -61,13 +61,13 @@ export function historyView() {
       draw();
     };
     const rows = players.map((player) => {
-      const { steamid, name, score, verdict, time, note } = player;
+      const { steamid, name, verdict, time, note } = player;
       const input = el('input', { value: note, placeholder: 'Add a note', ariaLabel: `Note about ${name}`, maxLength: 200 });
       input.addEventListener('change', () => setNote(steamid, input.value.trim()));
       const remove = el('button', { type: 'button', className: 'plain', ariaLabel: `Remove ${name}` }, '×');
       remove.addEventListener('click', () => change(read().filter((one) => one.steamid !== steamid)));
-      return el('tr', { className: verdict }, el('td', {}, el('b', { className: 'result' }, verdict === 'unknown' ? '?' : score)),
-        el('td', {}, el('a', { href: `?player=${steamid}` }, name)), el('td', {}, VERDICTS[verdict]),
+      return el('tr', { className: verdict },
+        el('td', {}, el('a', { href: `?player=${steamid}` }, name)), el('td', {}, el('b', { className: 'result' }, VERDICTS[verdict])),
         el('td', {}, status(player)), el('td', {}, date(time)), el('td', { className: 'wide' }, input), el('td', {}, remove));
     });
     const clear = el('button', { type: 'button' }, 'Clear history');
@@ -78,7 +78,7 @@ export function historyView() {
     box.replaceChildren(el('section', { className: 'panel' }, el('h3', {}, 'Checked players'),
       ...(banned ? [el('p', { className: 'found bad' }, `${plural(banned, 'player')} banned after your check`)] : []),
       el('div', { className: 'scroll' }, el('table', {},
-        el('thead', {}, el('tr', {}, ...['Score', 'Player', 'Verdict', 'Ban since then', 'Checked', 'Note', ''].map((title) => el('th', { scope: 'col' }, title)))),
+        el('thead', {}, el('tr', {}, ...['Player', 'Verdict', 'Ban since then', 'Checked', 'Note', ''].map((title) => el('th', { scope: 'col' }, title)))),
         el('tbody', {}, ...rows)))),
     el('div', { className: 'panel note more' }, el('span', {}, `${failed ? `${failed} ` : ''}The history and notes are stored only in this browser.`), clear));
   }

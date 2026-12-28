@@ -12,18 +12,16 @@ export function teamView(ids) {
   const players = ids.map((id) => ({ id, answers: {}, state: 'Waiting…' }));
 
   function row({ id, player, answers, state }) {
-    if (!player) return el('tr', {}, el('td', {}, '…'), el('td', {}, id), el('td', { colSpan: 7 }, state));
+    if (!player) return el('tr', {}, el('td', {}, id), el('td', { colSpan: 7 }, state));
     const { steam, faceit, comments } = player;
-    const { score, verdict, reasons } = assess({ ...player, ...known(answers) });
-    const unknown = verdict === 'unknown';
+    const { verdict, reasons } = assess({ ...player, ...known(answers) });
     const bans = steam ? steam.vacBans + steam.gameBans : null;
     const main = reasons.filter((reason) => reason.points > 0).sort((a, b) => b.points - a.points)[0];
     const { leetify } = known(answers);
     return el('tr', { className: verdict },
-      el('td', {}, el('b', { className: 'result' }, unknown ? '?' : score)),
       el('td', {}, el('span', { className: 'mate' }, ...avatar(steam?.avatar, 28),
         el('a', { href: `?player=${player.steamid}`, target: '_blank' }, steam?.name ?? faceit?.nickname ?? id))),
-      el('td', { className: 'wide' }, el('b', {}, VERDICTS[verdict]), ...(main ? [el('br'), main.text] : []), ...(state ? [el('br'), el('small', {}, state)] : [])),
+      el('td', { className: 'wide' }, el('b', { className: 'result' }, VERDICTS[verdict]), ...(main ? [el('br'), main.text] : []), ...(state ? [el('br'), el('small', {}, state)] : [])),
       el('td', {}, steam?.created ? age(steam.created) : 'Hidden'),
       el('td', {}, steam?.hours ? number(steam.hours) : 'Hidden'),
       el('td', {}, faceit?.level ? `${faceit.level}, K/D ${number(faceit.kd)}` : '–'),
@@ -40,7 +38,7 @@ export function teamView(ids) {
     };
     box.replaceChildren(el('section', { className: 'panel' }, el('h3', {}, plural(players.length, 'player')),
       el('div', { className: 'scroll' }, el('table', {},
-        el('thead', {}, el('tr', {}, ...['Score', 'Player', 'Verdict and main reason', 'Steam account', 'Hours', 'Faceit', 'Premier', 'Bans', 'Accused by']
+        el('thead', {}, el('tr', {}, ...['Player', 'Verdict and main reason', 'Steam account', 'Hours', 'Faceit', 'Premier', 'Bans', 'Accused by']
           .map((title) => el('th', { scope: 'col' }, title)))),
         el('tbody', {}, ...players.toSorted((a, b) => rank(b) - rank(a)).map(row))))),
     note('A click on a name opens the full check in a new tab.'));
