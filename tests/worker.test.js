@@ -186,10 +186,19 @@ test('teammates come with bans and ranks', async () => {
   const { data } = await view('teammates', {
     [`steam64_id=${ID}`]: { recent_teammates: [{ steam64_id: mate, recent_matches_count: 7 }] },
     [`steam64_id=${mate}`]: { ranks: { premier: 9093, leetify: -1.2 }, rating: { aim: 40 } },
-    GetPlayerSummaries: { response: { players: [{ steamid: mate, personaname: 'Mate', avatarmedium: 'a' }] } },
+    GetPlayerSummaries: { response: { players: [{ steamid: mate, personaname: 'Mate', avatarmedium: 'a', timecreated: 1063407589 }] } },
     GetPlayerBans: { players: [{ SteamId: mate, NumberOfVACBans: 1, NumberOfGameBans: 0 }] } });
   assert.deepEqual(data, { teammates: [{ steamid: mate, name: 'Mate', avatar: 'a', vacBans: 1, gameBans: 0, matches: 7,
-    premier: 9093, rating: -1.2, aim: 40 }] });
+    created: 1063407589000, hours: 86, level: 10, elo: 2300, premier: 9093, rating: -1.2, aim: 40 }] });
+});
+test('teammates are shown when Faceit, Leetify and the games of a mate fail', async () => {
+  const mate = '76561197960265729';
+  const { data } = await view('teammates', {
+    [`steam64_id=${ID}`]: { recent_teammates: [{ steam64_id: mate, recent_matches_count: 7 }] },
+    [`steam64_id=${mate}`]: 404, GetOwnedGames: 500, '/players?': 503,
+    GetPlayerSummaries: { response: { players: [{ steamid: mate, personaname: 'Mate' }] } }, GetPlayerBans: { players: [] } });
+  const { name, matches, created, hours, level, elo, premier } = data.teammates[0];
+  assert.deepEqual([name, matches, created, hours, level, elo, premier], ['Mate', 7, null, null, null, null, null]);
 });
 test('lobby returns the players of the last matches and skips missing matches', async () => {
   const { data, urls } = await view('lobby', {

@@ -2,7 +2,7 @@ import { load } from './api.js';
 import { compareView } from './compare.js';
 import { dashboard } from './dashboard.js';
 import { competitiveRanks, credit, signed } from './leetify.js';
-import { date, el, mapImage, mapName, note, panel, picture, plural } from './ui.js';
+import { age, avatar, date, el, mapImage, mapName, note, panel, picture, plural } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const count = (value) => (value === null || value === undefined ? '–' : value.toLocaleString('en', { maximumFractionDigits: 2 }));
@@ -145,22 +145,43 @@ function friendsView({ friends }) {
     el('h3', {}, `${plural(friends.length, 'friend')}, ${banned} banned`), el('div', { className: 'friends' }, ...cards))];
 }
 
-function teammatesView({ teammates }, steamid) {
+/** What a teammate did in the last matches played in the same team, null without such matches. */
+function together(lobby, steamid, mate) {
+  const games = (lobby ?? []).flatMap(({ stats }) => {
+    const [me, other] = [steamid, mate].map((id) => stats.find((player) => player.steam64_id === id));
+    return me && other && me.initial_team_number === other.initial_team_number ? [other] : [];
+  });
+  if (!games.length) return null;
+  const sum = (key) => games.reduce((total, game) => total + (game[key] ?? 0), 0);
+  const kills = sum('total_kills');
+  return { games: games.length, kd: kills / Math.max(1, sum('total_deaths')), hs: percent(sum('total_hs_kills'), kills),
+    adr: sum('total_damage') / Math.max(1, sum('rounds_count')), rating: sum('leetify_rating') / games.length };
+}
+
+function teammatesView({ teammates, shared }, steamid) {
   if (teammates === null) return [note('This player is not on Leetify, so the teammates are unknown.')];
   if (!teammates.length) return [note('Leetify knows no regular teammates of this player.'), credit(steamid)];
-  const rows = teammates.map((mate) => {
-    const link = el('a', { href: `https://steamcommunity.com/profiles/${mate.steamid}`, target: '_blank', rel: 'noopener', className: 'mate' });
-    if (mate.avatar?.startsWith('https://')) link.append(el('img', { src: mate.avatar, alt: '', width: 32, height: 32, loading: 'lazy' }));
-    link.append(mate.name);
+  const list = (entries) => el('dl', {}, ...entries.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value))));
+  const cards = teammates.map((mate) => {
     const ban = mate.vacBans ? 'VAC ban' : mate.gameBans ? 'Game ban' : '';
-    return el('tr', {}, el('td', {}, link, ...(ban ? [el('b', { className: 'banned' }, ban)] : [])),
-      ...[count(mate.matches), count(mate.premier), mate.rating === null ? '–' : `${mate.rating < 0 ? '−' : '+'}${Math.abs(mate.rating).toFixed(2)}`,
-        count(mate.aim)].map((cell) => el('td', {}, cell)));
+    const played = together(shared, steamid, mate.steamid);
+    const known = [['Steam account', mate.created ? age(mate.created) : 'Hidden'], ['Hours in CS2', mate.hours ? count(mate.hours) : 'Hidden']];
+    if (mate.level) known.push(['Faceit', `Level ${mate.level}, ${count(mate.elo)} ELO`]);
+    if (mate.premier) known.push(['Premier', count(mate.premier)]);
+    if (mate.aim !== null) known.push(['Aim', count(mate.aim)]);
+    return el('section', { className: 'tile teammate' },
+      el('header', {}, ...avatar(mate.avatar, 44), el('div', {},
+        el('h4', {}, el('a', { href: `https://steamcommunity.com/profiles/${mate.steamid}`, target: '_blank', rel: 'noopener' }, mate.name),
+          ...(ban ? [el('b', { className: 'banned' }, ban)] : [])),
+        el('p', {}, `${plural(mate.matches, 'match').replace('matchs', 'matches')} together recently`))),
+      list(known),
+      ...(played ? [el('p', { className: 'eyebrow' }, played.games === 1 ? 'Last match together' : `Last ${played.games} matches together`), list([
+        ['K/D', count(played.kd)], ['ADR', played.adr.toFixed(0)], ['HS accuracy', played.hs], ['Leetify Rating', signed(played.rating)]])]
+        : shared ? [el('p', { className: 'hint' }, `Not in the last ${shared.length} matches.`)] : []),
+      el('a', { className: 'check', href: `?player=${mate.steamid}`, ariaLabel: `Check ${mate.name}` }, 'Check player'));
   });
-  return [el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, 'Leetify'), el('h3', {}, 'Recent teammates'),
-    el('div', { className: 'scroll' }, el('table', {},
-      el('thead', {}, el('tr', {}, ...['Player', 'Recent matches together', 'Premier', 'Leetify Rating', 'Aim'].map((name) => el('th', { scope: 'col' }, name)))),
-      el('tbody', {}, ...rows)))), credit(steamid)];
+  return [el('section', { className: 'panel' }, el('p', { className: 'eyebrow' }, 'Leetify, Steam, Faceit'), el('h3', {}, 'Recent teammates'),
+    el('div', { className: 'teammates' }, ...cards)), credit(steamid)];
 }
 
 function statCard(name, image, values, share) {
@@ -230,7 +251,7 @@ export function tabs(player, get, answers, gather) {
   const views = {
     Matches: { CS2: [['cs2matches', 'leetify'], (data) => cs2MatchesView(data, steamid)], Faceit: [['matches'], faceitMatchesView] },
     Compare: [['lobby'], (data) => compareView(data, steamid)],
-    Teammates: [['teammates'], (data) => teammatesView(data, steamid)],
+    Teammates: [['teammates', 'shared'], (data) => teammatesView(data, steamid)],
     Friends: [['friends'], friendsView],
     Weapons: [['stats'], weaponsView],
     Maps: { CS2: [['stats', 'ranks'], (data) => cs2MapsView(data, steamid)], Faceit: [[], () => faceitMapsView(faceit)] },
@@ -240,8 +261,9 @@ export function tabs(player, get, answers, gather) {
   let tab;
   let source = 'CS2'; // the tab inside Matches and Maps
 
-  // The other maps are worth showing when Leetify fails.
-  const getRanks = () => get('leetify').catch(() => null);
+  // The rest of these tabs is worth showing when Leetify fails.
+  const OPTIONAL = { ranks: 'leetify', shared: 'lobby' };
+  const getOptional = (need) => get(OPTIONAL[need]).catch(() => null);
 
   const update = () => {
     if (current === 'Summary') content.replaceChildren(...dashboard(player, answers));
@@ -266,7 +288,7 @@ export function tabs(player, get, answers, gather) {
     content.replaceChildren(...before, note('Loading…'));
     let nodes;
     try {
-      const data = await Promise.all(needs.map(async (need) => [need, await (need === 'ranks' ? getRanks() : get(need))]));
+      const data = await Promise.all(needs.map(async (need) => [need, await (need in OPTIONAL ? getOptional(need) : get(need))]));
       nodes = draw(Object.fromEntries(data));
     } catch (error) {
       nodes = [note(error.message)];

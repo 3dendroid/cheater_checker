@@ -133,6 +133,22 @@ tbody td:first-child { border-left: 2px solid var(--tone); }
 .compare td, .compare th { width: 20%; }
 .compare td:first-child, .compare th:first-child { width: 40%; }
 
+.teammates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.teammate { display: flex; flex-direction: column; }
+.teammate header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.teammate header div { min-width: 0; }
+.teammate header p { color: var(--muted); font-size: 12px; }
+.teammate img { flex: none; border-radius: 4px; }
+.teammate h4 { font-size: 14px; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.teammate h4 a { color: var(--text); }
+.teammate dt { color: var(--muted); }
+.teammate .eyebrow { margin-top: 14px; }
+.teammate .hint { margin: 14px 0; }
+.teammate .check { margin-top: auto; padding: 10px; border: 1px solid var(--line); border-radius: 4px; text-align: center; font-weight: 700;
+  color: var(--text); text-decoration: none; }
+.teammate .check:hover { border-color: var(--accent); }
+.teammate dl:last-of-type { margin-bottom: 12px; }
+
 .friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .friend { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 6px; min-width: 0; text-align: center;
   font-size: 12px; color: var(--text); text-decoration: none; background: var(--tile); border: 1px solid var(--line); border-radius: 8px; }

@@ -258,10 +258,14 @@ async function teammates(env, steamid) {
   const mates = profile.recent_teammates ?? [];
   if (!mates.length) return [];
   const steamids = mates.map((mate) => mate.steam64_id).join(',');
-  const [summaries, bans, profiles] = await Promise.all([
+  // Many teammates are not on Leetify, so Steam and Faceit are asked too. One failure must not hide the others.
+  const each = (ask) => Promise.all(mates.map((mate) => ask(mate.steam64_id).catch(() => null)));
+  const [summaries, bans, profiles, owned, onFaceit] = await Promise.all([
     steam(env, 'ISteamUser/GetPlayerSummaries/v2', { steamids }),
     steam(env, 'ISteamUser/GetPlayerBans/v1', { steamids }),
-    Promise.all(mates.map((mate) => leetifyProfile(env, mate.steam64_id).catch(() => null))),
+    each((id) => leetifyProfile(env, id)),
+    each((id) => steam(env, 'IPlayerService/GetOwnedGames/v1', { steamid: id, include_played_free_games: 1 })),
+    each((id) => faceitPlayer(env, id)),
   ]);
   return mates.map(({ steam64_id: id, recent_matches_count: matches }, i) => {
     const player = summaries.response.players.find((entry) => entry.steamid === id);
@@ -273,6 +277,10 @@ async function teammates(env, steamid) {
       vacBans: ban?.NumberOfVACBans ?? 0,
       gameBans: ban?.NumberOfGameBans ?? 0,
       matches,
+      created: player?.timecreated ? player.timecreated * 1000 : null,
+      hours: hours(owned[i]?.response.games?.find((game) => game.appid === CS2)?.playtime_forever),
+      level: onFaceit[i]?.games?.cs2?.skill_level ?? null,
+      elo: onFaceit[i]?.games?.cs2?.faceit_elo ?? null,
       premier: profiles[i]?.ranks?.premier ?? null,
       rating: profiles[i]?.ranks?.leetify ?? null,
       aim: profiles[i]?.rating?.aim ?? null,
