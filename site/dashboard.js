@@ -133,11 +133,10 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
 
   const steamKd = totals.deaths ? totals.kills / totals.deaths : null;
   const steamHs = share(totals.headshots, totals.kills);
-  const steamAdr = totals.rounds ? totals.damage / totals.rounds : null;
   const steamWinrate = share(totals.won, totals.matches);
   const kd = faceit?.kd ?? steamKd;
   const hs = faceit?.hs ?? steamHs;
-  const adr = faceit?.adr || steamAdr;
+  const adr = faceit?.adr || null; // Steam counts damage in Deathmatch too, so its totals give an impossible ADR
   const winrate = faceit?.winrate ?? steamWinrate;
   const from = (value) => (has(value) ? 'Faceit' : 'Steam, all time');
   const played = has(faceit?.winrate) ? faceit.matches : totals.matches;
@@ -163,8 +162,8 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
       [['Played', shown(played)], ['Won', shown(won)], ['Lost or tied', shown(has(won) && has(played) ? played - won : null)]]),
     !has(hs) ? null : numberCard('HS%', from(faceit?.hs), shown(hs, '%', 0), mark(faceit?.hs, 65, 65),
       [['All time', shown(steamHs, '%', 0)], ['Head accuracy', shown(skill.accuracy_head, '%', 0)], ['Kills', shown(totals.kills)]]),
-    !has(adr) ? null : numberCard('ADR', from(faceit?.adr || null), shown(adr, '', 0), undefined,
-      [['All time', shown(steamAdr, '', 0)], ['Time to damage', shown(skill.reaction_time_ms, ' ms', 0)], ['Preaim', shown(skill.preaim, '°', 1)]]),
+    !has(adr) ? null : numberCard('ADR', 'Faceit', shown(adr, '', 0), undefined,
+      [['Time to damage', shown(skill.reaction_time_ms, ' ms', 0)], ['Preaim', shown(skill.preaim, '°', 1)]]),
     matchesCard(leetify),
     !clutches.some((clutch) => clutch.count) && !has(rating.clutch) ? null : card('s3', 'Clutch', 'Faceit', el('div', { className: 'pies' }, ...[0, 1].map((i) => pie(`1v${i + 1}`, share(clutches[i]?.wins, clutches[i]?.count),
       clutches[i]?.count ? `${clutches[i].wins} of ${clutches[i].count}` : 'No data'))),

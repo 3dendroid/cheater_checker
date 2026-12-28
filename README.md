@@ -53,7 +53,9 @@ and Leetify for the data. The keys are stored only in Cloudflare. Do not add the
 3. **Connect the page.** Put the Worker address in `site/config.js` and your page's address in `ORIGINS` in `worker/index.js`.
 4. **Publish.** In the repository open Settings → Pages and set Source to GitHub Actions. Each push to `main` runs the tests and publishes the page.
 
-After a change to `worker/index.js`, paste it into Cloudflare again: only the page is published automatically.
+The page is published after every push to `main`. The Worker is too, once the repository has the secret `CLOUDFLARE_API_TOKEN`
+(Settings → Secrets and variables → Actions). Create the token in Cloudflare from the template *Edit Cloudflare Workers*. The name of
+the Worker is in `worker/wrangler.toml`. Without the secret, paste `worker/index.js` into Cloudflare after each change.
 
 ## Development
 

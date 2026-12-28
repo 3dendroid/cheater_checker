@@ -242,8 +242,8 @@ async function stats(env, steamid) {
     else if (weapon) (weapons[weapon[2]] ??= { kills: 0, shots: 0, hits: 0 })[weapon[1]] = value;
   }
   const all = Object.fromEntries(reply.playerstats.stats.map(({ name, value }) => [name, value]));
-  const totals = { kills: all.total_kills, deaths: all.total_deaths, headshots: all.total_kills_headshot, damage: all.total_damage_done,
-    rounds: all.total_rounds_played, matches: all.total_matches_played, won: all.total_matches_won };
+  const totals = { kills: all.total_kills, deaths: all.total_deaths, headshots: all.total_kills_headshot,
+    matches: all.total_matches_played, won: all.total_matches_won };
   return { weapons, maps, totals };
 }
 

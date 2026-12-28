@@ -40,3 +40,23 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  worker:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy the Worker
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Worker not deployed: the secret CLOUDFLARE_API_TOKEN is not set"
+            exit 0
+          fi
+          npx --yes wrangler@4.177.0 deploy
