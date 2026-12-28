@@ -21,6 +21,15 @@ The verdict is a rough estimate, not proof of cheating: a strong new account may
 
 It accepts `7656119…`, `STEAM_1:0:…`, `[U:1:…]`, a profile link and the name from an `/id/name` link.
 
+A link can open a player at once, with any of these after `?player=`:
+`https://3dendroid.github.io/cheater_checker/?player=https://steamcommunity.com/profiles/7656119…`
+
+To check the Steam profile you are looking at, save a bookmark with this address and click it on the profile page:
+
+```
+javascript:location.href='https://3dendroid.github.io/cheater_checker/?player='+encodeURIComponent(location.href)
+```
+
 Players can hide their hours, friends and stats on Steam, and Leetify does not know every player. The page says so when data is missing.
 Leetify stats do not change the score.
 

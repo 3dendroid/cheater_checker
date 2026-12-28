@@ -128,6 +128,7 @@ async function check() {
     status.textContent = 'The server address is missing in config.js.';
     return;
   }
+  history.replaceState(null, '', `?player=${encodeURIComponent(id)}`); // the address can be shared or reloaded
   status.textContent = 'Checking…';
   try {
     const response = await fetch(`${WORKER_URL}?id=${encodeURIComponent(id)}`);
@@ -149,3 +150,9 @@ input.addEventListener('paste', () => setTimeout(() => {
   check();
   input.select();
 }));
+
+const linked = new URLSearchParams(location.search).get('player');
+if (linked) {
+  input.value = linked;
+  check();
+}
