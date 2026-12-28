@@ -34,8 +34,8 @@ Players can hide their hours, friends and stats on Steam, and Leetify does not k
 From 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable, from 60 suspicious.
 
 - Strong play on Faceit, in Premier or by Leetify aim counts when the Steam account is new or has few hours.
-- Any VAC or game ban, a Faceit ban for cheating, or 10 different people writing about cheats in the profile comments in the last 2 years
-  gives at least 30, whatever the age of the account. Older comments weigh less.
+- Any VAC or game ban, a Faceit ban for cheating, or 10 different people writing about cheats in the profile comments
+  gives at least 30, whatever the age of the account.
 - The last 10 matches are compared with the older ones: a sudden improvement in at least two of Leetify Rating, hits to the head,
   time to damage and preaim adds points.
 - Banned friends and recent teammates add a little.

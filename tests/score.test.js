@@ -53,17 +53,13 @@ test('any VAC or game ban is at least questionable, however old', () => {
     assert.equal(result.verdict, 'warn');
   }
 });
-test('accusations count more when they are recent', () => {
-  const old = { created: ago(4000), hours: 5000 };
-  const score = (recent, authors, steam) => assess({ ...player(steam), comments: { recent, authors } }, NOW).score;
-  assert.equal(score(10, 10, old), 30);
-  assert.equal(score(9, 9, old), 0);
-  assert.equal(score(2, 30, old), 0);
-  assert.equal(score(2, 30), 15);
-  assert.equal(score(5, 9), 15);
-  assert.equal(score(0, 9), 5);
-  assert.equal(score(4, 4), 0);
-  assert.equal(score(10, 10, { vacBans: 1 }), 60);
+test('ten people writing about cheats are a strong sign, a few are not', () => {
+  const score = (authors, steam) => assess({ ...player(steam), comments: { authors } }, NOW).score;
+  assert.equal(score(10, { created: ago(4000), hours: 5000 }), 30);
+  assert.equal(score(9, { created: ago(4000), hours: 5000 }), 0);
+  assert.equal(score(9), 15);
+  assert.equal(score(4), 0);
+  assert.equal(score(10, { vacBans: 1 }), 60);
 });
 test('closed comments change nothing', () => assert.equal(assess({ ...player(), comments: null }, NOW).score, 0));
 

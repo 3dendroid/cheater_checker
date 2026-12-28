@@ -227,7 +227,7 @@ const comments = async (...list) => (await call(ID, { ...replies(), '/comment/Pr
 test('counts the people who write about cheats, not their comments', async () => {
   const owner = String(BigInt(ID) - 76561197960265728n);
   assert.deepEqual(await comments([5, '-rep cheater &amp; <b>wh</b><br>'], [5, 'CHEATER'], [6, 'hi'], [owner, 'i am a cheater']), {
-    total: 150, checked: 4, authors: 1, recent: 1,
+    total: 150, checked: 4, authors: 1,
     quotes: [{ text: '-rep cheater & wh', time: WRITTEN * 1000 }, { text: 'CHEATER', time: WRITTEN * 1000 }] });
 });
 test('finds comments about cheats in real wording', async () => {
@@ -242,11 +242,6 @@ test('failed comments keep the rest', async () => {
   const { data } = await call(ID, { ...replies(), '/comment/Profile/': 429 });
   assert.equal(data.steam.name, 'Rabscuttle');
   assert.deepEqual(data.errors, ['Steam comments: too many requests']);
-});
-test('counts old accusations apart', async () => {
-  const old = comment(7, 'cheater').replace(String(WRITTEN), '1500000000');
-  const { data } = await call(ID, { ...replies(), '/comment/Profile/': { success: true, comments_html: old + comment(8, 'wh') } });
-  assert.deepEqual([data.comments.authors, data.comments.recent], [2, 1]);
 });
 const banList = async (ids, table = {}) => {
   const urls = [];

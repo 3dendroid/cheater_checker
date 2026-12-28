@@ -101,7 +101,6 @@ async function steamData(env, steamid) {
   };
 }
 
-const RECENT = 2 * 365 * 24 * 60 * 60 * 1000;
 const ACCOUNT_BASE = 76561197960265728n;
 // Tested on lower case text with every repeated letter reduced to one: "Wallhack" is "walhack", "cheeeter" is "cheter".
 const WORD_START = '(?<![\\p{L}\\d])';
@@ -139,12 +138,10 @@ async function cheatingComments(steamid) {
     text: plainText(html.match(/id="comment_content_\d+">([\s\S]*?)<\/div>/)?.[1] ?? ''),
   }));
   const found = comments.filter(({ author, text }) => author !== owner && accusesOfCheating(text));
-  const people = (list) => new Set(list.map((comment) => comment.author)).size; // one person may write many times
   return {
     total: page.total_count ?? comments.length,
     checked: comments.length,
-    authors: people(found),
-    recent: people(found.filter(({ time }) => Date.now() - time < RECENT)),
+    authors: new Set(found.map((comment) => comment.author)).size, // one person may write many times
     quotes: found.slice(0, 5).map(({ text, time }) => ({ text: text.slice(0, 200), time })),
   };
 }

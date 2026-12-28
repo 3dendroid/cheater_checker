@@ -58,15 +58,10 @@ export function assess({ steam, faceit, comments, leetify, friends, mates }, now
 
   if (steam?.vacBans || steam?.gameBans) add(30, 'VAC or game ban');
   if (faceit?.bans?.some((ban) => /cheat|smurf/i.test(ban.reason))) add(40, 'Faceit ban for cheating or smurfing');
-  const accused = (points, count, when) => add(points, `${count} people wrote about cheats in the comments${when}`);
-  if (comments?.recent >= 10) accused(30, comments.recent, ' in the last 2 years');
+  if (comments?.authors >= 10) add(30, `${comments.authors} people wrote about cheats in the comments`);
   // Each of these is enough for "Questionable", an old account and many hours do not outweigh it.
   let serious = reasons.some((reason) => reason.points >= 30);
-  if (comments?.recent < 10) {
-    if (comments.authors >= 10) accused(15, comments.authors, ', mostly long ago');
-    else if (comments.recent >= 5) accused(15, comments.recent, ' in the last 2 years');
-    else if (comments.authors >= 5) accused(5, comments.authors, ', mostly long ago');
-  }
+  if (comments?.authors >= 5 && comments.authors < 10) add(15, `${comments.authors} people wrote about cheats in the comments`);
 
   if (under(age, 90)) add(5, 'Steam account is under 3 months old');
   if (strong && under(age, 90)) add(25, 'Strong play on a brand new Steam account');
