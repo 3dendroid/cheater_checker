@@ -113,12 +113,18 @@ test('strong play on a private new account is suspicious, its age comes from the
   assert.equal(assessed(OLD_ID, { kd: 1.5 }).verdict, 'ok');
   assert.ok(assessed(OLD_ID, {}).reasons.every((r) => r.points > 0)); // a private old account earns no trust
 });
+test('hidden hours count like a private profile, an unanswered Steam does not', () => {
+  assert.equal(verdict({ created: ago(500), hours: null }, { kd: 1.5 }), 'warn');
+  assert.equal(verdict({ created: ago(500), hours: 900 }, { kd: 1.5 }), 'ok');
+  assert.equal(assess({ steamid: NEW_ID, ...player(null, {}) }, NOW).score, 0);
+});
 test('a long break in service medals counts only with strong play', () => {
   const withMedals = (years, stats) => assess({ ...player({}, stats), medals: { total: 9, years } }, NOW).reasons;
   const paused = (reasons) => reasons.some((r) => /break/.test(r.text));
   assert.ok(paused(withMedals([2022, 2023], strong)));
   assert.ok(paused(withMedals([2018, 2022, 2026], strong)));
   assert.ok(!paused(withMedals([2022, 2023], {})));
+  assert.ok(!paused(withMedals([2021, 2024, 2025, 2026], strong))); // came back long ago
   assert.ok(!paused(withMedals([2024], strong)));
   assert.ok(!paused(withMedals([], strong)));
   assert.equal(withMedals([2021, 2022, 2023, 2024, 2025], {}).at(-1).points, -10);

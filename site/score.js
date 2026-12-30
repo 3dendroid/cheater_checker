@@ -43,11 +43,12 @@ export function trend(matches, key) {
   return { last, before, jump: errors >= JUMP, change: errors >= 1 ? 'better' : errors <= -1 ? 'worse' : 'same' };
 }
 
-/** Two or more whole years without a service medal: the account was left, and maybe sold. `years` are sorted. */
-export function longBreak(years, now = Date.now()) {
-  const all = [...years, new Date(now).getUTCFullYear()];
+/** Two or more whole years without a service medal that ended this year or the last one: the account was left, and maybe sold. */
+function longBreak(years, now) {
+  const thisYear = new Date(now).getUTCFullYear();
+  const all = [...years, thisYear];
   const end = all.findLastIndex((year, i) => i && year - all[i - 1] > 2);
-  return end > 0 ? { from: all[end - 1], to: all[end] } : null;
+  return end > 0 && all[end] >= thisYear - 1 ? { from: all[end - 1], to: all[end] } : null;
 }
 
 /**
@@ -58,9 +59,9 @@ export function assess({ steamid, steam, faceit, comments, leetify, friends, mat
   const reasons = [];
   const add = (points, text) => reasons.push({ points, text });
 
-  const age = daysSince(steam?.created ?? (steam && steamid ? estimateCreated(steamid, now) : null), now);
-  const hidden = steam?.private ?? false;
   const hours = steam?.hours ?? null;
+  const age = daysSince(steam?.created ?? (steam && steamid ? estimateCreated(steamid, now) : null), now);
+  const hides = steam ? steam.private || hours === null : false; // a public profile can still hide the hours
   const stats = faceit?.matches >= MIN_MATCHES ? faceit : null;
   const profile = leetify?.total_matches >= MIN_MATCHES ? leetify : null;
   const premier = profile?.ranks?.premier;
@@ -79,9 +80,9 @@ export function assess({ steamid, steam, faceit, comments, leetify, friends, mat
   if (under(age, 90)) add(5, t('Steam account is under 3 months old'));
   if (strong && under(age, 90)) add(25, t('Strong play on a brand new Steam account'));
   else if (strong && under(age, YEAR)) add(15, t('Strong play on a Steam account under a year old'));
-  if (hidden && under(age, 2 * YEAR)) {
-    if (strong) add(30, t('Strong play on a private Steam account under 2 years old'));
-    else add(10, t('Private Steam account under 2 years old'));
+  if (hides && under(age, 2 * YEAR)) {
+    if (strong) add(30, t('Strong play on a Steam account under 2 years old that hides its data'));
+    else add(10, t('Steam account under 2 years old hides its data'));
   }
   if (strongOnFaceit && under(daysSince(faceit.created, now), 90)) add(10, t('Strong play on a new Faceit account'));
   const rank = stats?.level >= 8 ? 'High Faceit level' : atLeast(premier, HIGH_PREMIER) ? 'High Premier rating' : null;
@@ -115,7 +116,7 @@ export function assess({ steamid, steam, faceit, comments, leetify, friends, mat
 
   let trusted = false;
   if (!serious) {
-    if (!hidden && atLeast(age, 5 * YEAR)) add(-15, t('Steam account is over 5 years old'));
+    if (!steam?.private && atLeast(age, 5 * YEAR)) add(-15, t('Steam account is over 5 years old'));
     if (atLeast(hours, 2000)) add(-20, t('Over 2,000 hours in CS2'));
     if (medals?.years.length >= 5 && !pause) add(-10, t('Service medals for 5 or more years'));
     trusted = reasons.some((reason) => reason.points < 0);

@@ -32,9 +32,9 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
   or 10 different people writing about cheats in the profile comments. Those give at least "Questionable".
 - 5 to 9 such people add 15 points, which an old account can outweigh.
 - A sudden improvement of the last 10 matches in two metrics adds 15 points, and an old account does not lower the score then.
-- The age of an account without a public date comes from its number (`created.js`, a table of public profiles). A private account under
-  2 years old adds 30 points with strong play and 10 without; a private old account does not lower the score.
-- Two or more years without a service medal add 15 points with strong play, medals for 5 or more years take 10 away.
+- The age of an account without a public date comes from its number (`created.js`, a table of public profiles). An account
+  under 2 years old that is private or hides its hours adds 30 points with strong play and 10 without; a private old account does not lower the score.
+- Two or more years without a service medal, ended this year or the last one, add 15 points with strong play, medals for 5 or more years take 10 away.
 - Other hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
 - If Steam or Faceit fails, the rest is still shown with a note.
 

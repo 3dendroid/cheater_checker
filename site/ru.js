@@ -76,8 +76,9 @@ export const RU = {
   'Steam account is under 3 months old': 'Аккаунту Steam меньше 3 месяцев',
   'Strong play on a brand new Steam account': 'Сильная игра на совсем новом аккаунте Steam',
   'Strong play on a Steam account under a year old': 'Сильная игра на аккаунте Steam младше года',
-  'Strong play on a private Steam account under 2 years old': 'Сильная игра на закрытом аккаунте Steam младше 2 лет',
-  'Private Steam account under 2 years old': 'Закрытый аккаунт Steam младше 2 лет',
+  'Strong play on a Steam account under 2 years old that hides its data':
+    'Сильная игра на аккаунте Steam младше 2 лет, который скрывает данные',
+  'Steam account under 2 years old hides its data': 'Аккаунт Steam младше 2 лет скрывает данные',
   'Strong play after a break: no service medals between {from} and {to}': 'Сильная игра после перерыва: между {from} и {to} нет медалей за службу',
   'Service medals for 5 or more years': 'Медали за службу за 5 лет и больше',
   'Strong play on a new Faceit account': 'Сильная игра на новом аккаунте Faceit',
