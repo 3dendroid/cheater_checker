@@ -43,7 +43,7 @@ export const RU = {
   'Checking Leetify and friends…': 'Проверяю Leetify и друзей…',
   'Since {year}': 'С {year} года',
   'Since about {year}': 'Примерно с {year} года',
-  'about {age}': 'около {age}',
+  'about {age}': '≈ {age}',
   'By the SteamID, the date is hidden': 'По номеру SteamID, дата скрыта',
   'Medals and coins': 'Медали и монеты',
   'Service medals': 'Медали за службу',

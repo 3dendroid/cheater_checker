@@ -6,7 +6,7 @@ const ORIGINS = ['https://3dendroid.github.io', 'http://localhost:8000'];
 const STEAM = 'https://api.steampowered.com';
 const FACEIT = 'https://open.faceit.com/data/v4';
 const LEETIFY = 'https://api-public.cs-prod.leetify.com';
-const FACEIT_PAUSES = [300, 700, 1500, 2500]; // before each new try, Faceit often answers 429
+const PAUSES = [300, 700, 1500, 2500]; // before each new try, Faceit and Steam inventories often answer 429
 const LOBBY_MATCHES = 8;
 const HEADSHOT_MATCHES = 20; // Leetify allows 60 requests a minute, HEADSHOT_BATCH in the page is the same
 const CS2 = 730;
@@ -19,11 +19,11 @@ class ApiError extends Error {
   }
 }
 
-async function get(site, url, headers = {}) {
+async function get(site, url, headers = {}, cf = {}) {
   // Messages never include the URL: it holds the Steam key.
   let response;
   try {
-    response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+    response = await fetch(url, { headers, cf, signal: AbortSignal.timeout(10000) });
   } catch {
     throw new ApiError(`${site}: no connection`);
   }
@@ -45,9 +45,8 @@ async function getJson(site, url, headers) {
 const steam = (env, method, params) =>
   getJson('Steam', `${STEAM}/${method}/?${new URLSearchParams({ key: env.STEAM_KEY, ...params })}`);
 
-async function faceit(env, path) {
-  const load = () => getJson('Faceit', `${FACEIT}${path}`, { Authorization: `Bearer ${env.FACEIT_KEY}` });
-  for (const pause of FACEIT_PAUSES) {
+async function patiently(load) {
+  for (const pause of PAUSES) {
     try {
       return await load();
     } catch (error) {
@@ -57,6 +56,9 @@ async function faceit(env, path) {
   }
   return load();
 }
+
+const faceit = (env, path) =>
+  patiently(() => getJson('Faceit', `${FACEIT}${path}`, { Authorization: `Bearer ${env.FACEIT_KEY}` }));
 
 /** Text, not an object: the match list is large and a free worker has little processor time to parse it. */
 async function leetify(env, path) {
@@ -315,7 +317,8 @@ async function headshots(env, steamid, from) {
  */
 async function medals(env, steamid) {
   const url = `https://steamcommunity.com/inventory/${steamid}/${CS2}/2?l=english&count=2000`;
-  const text = await orIf([401, 403], get('Steam inventory', url).then((response) => response.text()), null);
+  const load = () => get('Steam inventory', url, {}, { cacheTtlByStatus: { '200-299': 86400 } }); // medals change once a year
+  const text = await orIf([401, 403], patiently(load).then((response) => response.text()), null);
   if (text === null) return null;
   const names = new Set([...text.matchAll(/"market_hash_name":"([^"|]+ (?:Medal|Coin|Badge|Trophy))"/g)].map(([, name]) => name));
   return { total: names.size, years: [...names].flatMap((name) => name.match(/^(\d{4}) Service Medal$/)?.[1] ?? []).map(Number).sort() };
