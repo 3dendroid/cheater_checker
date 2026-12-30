@@ -19,6 +19,9 @@ export async function load(steamid, view, from = 0) {
   return (await ask(`id=${steamid}&view=${view}${from ? `&from=${from}` : ''}`))[view];
 }
 
+/** A Leetify match with the stats of all players, null when Leetify does not know it. */
+export const loadMatch = async (id) => (await ask(`match=${encodeURIComponent(id)}`)).match;
+
 /** Bans by SteamID, for up to 100 players. */
 export const loadBans = async (steamids) => (steamids.length ? (await ask(`bans=${steamids.join(',')}`)).bans : {});
 

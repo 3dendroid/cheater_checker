@@ -3,6 +3,7 @@ import { compareView } from './compare.js';
 import { dashboard } from './dashboard.js';
 import { date, number, t, tError } from './i18n.js';
 import { competitiveRanks, credit, signed } from './leetify.js';
+import { matchLink } from './match.js';
 import { accountAge, avatar, el, mapImage, mapName, markTab, note, panel, picture, plural, row, tabBar, table } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
@@ -18,18 +19,19 @@ function faceitScore({ score, win }) {
 const PAGE = 20; // the same as HEADSHOT_MATCHES in the worker
 
 /**
- * `rows` are matches as { result, score, map, url, cells, date }, `names` are the headings of the cells.
+ * `rows` are matches as { result, score, map, url, check, cells, date }, `names` are the headings of the cells.
  * The first 20 are shown, `fill` loads more about the matches just shown and returns a text about them.
  */
 function matchTable(source, title, names, rows, fill = () => '') {
-  const all = ['Result', 'Score', 'Map', ...names, 'Date'].map((name) => t(name));
-  const draw = ({ result, score, map, url, banned, cells, time }) => row(all, [
+  const all = ['Result', 'Score', 'Map', ...names, 'Date', ...(rows[0].check ? ['All players'] : [])].map((name) => t(name));
+  const draw = ({ result, score, map, url, check, banned, cells, time }) => row(all, [
     el('td', {}, el('b', { className: 'result' }, t(result))),
     el('td', {}, score),
     el('td', {}, url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, mapName(map ?? '–')) : mapName(map ?? '–'),
       ...(banned ? [el('b', { className: 'banned', title: t('A player from this match was banned later') }, t('Ban'))] : [])),
     ...cells.map((cell) => el('td', {}, cell)),
-    el('td', {}, time ? date(time) : '–')], result.toLowerCase());
+    el('td', {}, time ? date(time) : '–'),
+    ...(check ? [el('td', {}, el('a', { href: check, target: '_blank' }, t('Check')))] : [])], result.toLowerCase());
   const matches = table(title, all, [], 'cards matches');
   const text = el('span');
   const more = el('button', { type: 'button' }, t('Load more'));
@@ -101,6 +103,7 @@ function profileMatchesView(profile, steamid) {
     score: match.score.join(' – '),
     map: match.map_name,
     url: `https://leetify.com/app/match-details/${encodeURIComponent(match.id)}`,
+    check: matchLink(match.id, steamid),
     cells: [RANK_TYPES[match.rank_type] ?? MODES[match.data_source] ?? match.data_source, signed(match.leetify_rating ?? 0),
       `${count(match.preaim)}°`, t('{value} ms', { value: count(match.reaction_time_ms) }), cells[i]],
     time: match.finished_at,
@@ -123,6 +126,7 @@ function cs2MatchesView({ cs2matches, leetify }, steamid) {
       score: `${won} – ${lost}`,
       map: match.map_name,
       url: `https://leetify.com/app/match-details/${encodeURIComponent(match.id)}`,
+      check: matchLink(match.id, steamid),
       banned: match.has_banned_player,
       cells: [MODES[match.data_source] ?? match.data_source, count(me.kd_ratio),
         [me.total_kills, me.total_deaths, me.total_assists].map(count).join(' / '),

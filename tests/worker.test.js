@@ -282,3 +282,17 @@ test('finds medals in the inventory', async () => {
   assert.deepEqual((await inventory(403)).data, { medals: null });
   assert.match((await inventory(429)).data.error, /^Steam inventory: too many requests/);
 });
+
+test('gives a match with all players', async () => {
+  const id = 'a847a034-b3e7-4e41-9f3c-367202aa83c0';
+  const ask = async (match, body) => {
+    globalThis.fetch = async (url) => {
+      assert.ok(String(url).endsWith(`/v2/matches/${id}`));
+      return typeof body === 'number' ? new Response('', { status: body }) : Response.json(body);
+    };
+    return (await worker.fetch(new Request(`https://w.dev/?match=${encodeURIComponent(match)}`, { headers: { Origin: ORIGIN } }), env)).json();
+  };
+  assert.deepEqual(await ask(id, { stats: [] }), { match: { stats: [] } });
+  assert.deepEqual(await ask(id, 404), { match: null });
+  assert.deepEqual(await ask('../profile', {}), { error: 'This is not a match' });
+});

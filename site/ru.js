@@ -79,6 +79,7 @@ export const RU = {
   'Strong play on a Steam account under 2 years old that hides its data':
     'Сильная игра на аккаунте Steam младше 2 лет, который скрывает данные',
   'Steam account under 2 years old hides its data': 'Аккаунт Steam младше 2 лет скрывает данные',
+  'Such an account played this match outstandingly': 'Такой аккаунт отлично сыграл в этом матче',
   'Strong play after a break: no service medals between {from} and {to}': 'Сильная игра после перерыва: между {from} и {to} нет медалей за службу',
   'Service medals for 5 or more years': 'Медали за службу за 5 лет и больше',
   'Strong play on a new Faceit account': 'Сильная игра на новом аккаунте Faceit',
@@ -231,6 +232,23 @@ export const RU = {
   'No recent Faceit matches.': 'На Faceit нет недавних матчей.',
   'Leetify has no recent CS2 matches of this player.': 'На Leetify нет недавних матчей CS2 этого игрока.',
   'This player is not on Leetify. Steam itself does not share CS2 matches.': 'Игрока нет на Leetify, а сам Steam матчи CS2 не отдаёт.',
+
+  // One match
+  'All players': 'Все игроки',
+  'Leetify does not know this match.': 'Leetify не знает этот матч.',
+  'This is not a match': 'Это не матч',
+  'Team {number}': 'Команда {number}',
+  You: 'Ты',
+  'Your team': 'Твоя команда',
+  Opponent: 'Соперник',
+  Team: 'Команда',
+  'This match': 'В этом матче',
+  'My last match': 'Мой последний матч',
+  'Check my last match': 'Проверить мой последний матч',
+  'Your SteamID or profile link': 'Твой SteamID или ссылка на профиль',
+  'Checks all 10 players, also those without a rating. You have to be on Leetify, and a match appears there some time after it ends.':
+    'Проверит всех 10 игроков, даже без рейтинга. Нужно быть на Leetify. Матч появляется там не сразу после игры.',
+  'This player is not on Leetify, so the matches are unknown.': 'Игрока нет на Leetify, поэтому его матчи неизвестны.',
 
   // Compare
   'Top stats': 'Лучшие показатели',

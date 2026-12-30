@@ -53,9 +53,10 @@ function longBreak(years, now) {
 
 /**
  * Verdict (ok, warn, bad or unknown), score 0-100 and the reasons with their points.
+ * `match` is { kd, adr } of one match, when the player is checked as a part of it.
  * `leetify`, `friends`, `mates` (bans of recent teammates) and `medals` come later than the rest and may be missing.
  */
-export function assess({ steamid, steam, faceit, comments, leetify, friends, mates, medals }, now = Date.now()) {
+export function assess({ steamid, steam, faceit, comments, leetify, friends, mates, medals, match }, now = Date.now()) {
   const reasons = [];
   const add = (points, text) => reasons.push({ points, text });
 
@@ -82,7 +83,10 @@ export function assess({ steamid, steam, faceit, comments, leetify, friends, mat
   else if (strong && under(age, YEAR)) add(15, t('Strong play on a Steam account under a year old'));
   if (hides && under(age, 2 * YEAR)) {
     if (strong) add(30, t('Strong play on a Steam account under 2 years old that hides its data'));
-    else add(10, t('Steam account under 2 years old hides its data'));
+    else {
+      add(10, t('Steam account under 2 years old hides its data'));
+      if (match?.kd >= 2 && match.adr >= 110) add(20, t('Such an account played this match outstandingly'));
+    }
   }
   if (strongOnFaceit && under(daysSince(faceit.created, now), 90)) add(10, t('Strong play on a new Faceit account'));
   const rank = stats?.level >= 8 ? 'High Faceit level' : atLeast(premier, HIGH_PREMIER) ? 'High Premier rating' : null;

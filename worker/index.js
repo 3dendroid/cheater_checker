@@ -1,5 +1,6 @@
 // Cloudflare Worker: keeps the Steam and Faceit keys and returns one player's data.
 // ?id= gives the summary, &view= with a name from VIEWS or LEETIFY_VIEWS gives the data of a tab.
+// ?match= gives a Leetify match with all ten players, ?bans= the bans of many players.
 // Secrets: STEAM_KEY, FACEIT_KEY, LEETIFY_KEY.
 
 const ORIGINS = ['https://3dendroid.github.io', 'http://localhost:8000'];
@@ -370,6 +371,16 @@ export default {
       if (steamids.length > 100 || !steamids.every((one) => STEAMID.test(one))) return reply({ error: 'These are not SteamIDs' }, 400);
       try {
         return reply({ bans: await bans(env, steamids) });
+      } catch (error) {
+        return reply({ error: error instanceof ApiError ? error.message : 'Internal error' }, 502);
+      }
+    }
+    const match = params.get('match');
+    if (match) {
+      if (!/^[\da-f-]{36}$/i.test(match)) return reply({ error: 'This is not a match' }, 400);
+      try {
+        const text = await orIfMissing(leetify(env, `/v2/matches/${match}`), 'null');
+        return new Response(`{"match":${text}}`, { headers: { ...headers, 'Content-Type': 'application/json' } });
       } catch (error) {
         return reply({ error: error instanceof ApiError ? error.message : 'Internal error' }, 502);
       }

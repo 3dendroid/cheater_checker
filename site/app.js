@@ -4,6 +4,7 @@ import { estimateCreated } from './created.js';
 import { ranksCard } from './dashboard.js';
 import { historyView, noteOf, remember, setNote } from './history.js';
 import { language, switchLanguage, t, tError } from './i18n.js';
+import { lastMatchForm, matchView } from './match.js';
 import { parsePlayers } from './parse.js';
 import { assess, BAD_FROM, WARN_FROM } from './score.js';
 import { tabs } from './tabs.js';
@@ -182,6 +183,20 @@ async function check() {
   }
 }
 
+async function checkMatch(id, me) {
+  const request = ++latest;
+  status.textContent = t('Checking…');
+  try {
+    const view = await matchView(id, me);
+    if (request !== latest) return;
+    status.textContent = '';
+    result.replaceChildren(view);
+    result.hidden = false;
+  } catch (error) {
+    if (request === latest) status.textContent = tError(error.message);
+  }
+}
+
 /** A bookmark that opens the check of the Steam profile in the current tab. */
 function bookmark() {
   const page = new URL('.', location.href).href;
@@ -221,10 +236,12 @@ const other = document.querySelector('#language');
 if (language === 'ru') Object.assign(other, { lang: 'en', textContent: 'English' });
 other.addEventListener('click', switchLanguage);
 
-const linked = new URLSearchParams(location.search).get('player');
-if (linked) {
-  input.value = linked;
+const linked = new URLSearchParams(location.search);
+if (linked.has('player')) {
+  input.value = linked.get('player');
   check();
+} else if (linked.has('match')) {
+  checkMatch(linked.get('match'), linked.get('me'));
 } else {
-  home.append(historyView(), bookmark());
+  home.append(lastMatchForm(), historyView(), bookmark());
 }

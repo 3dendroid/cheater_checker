@@ -129,3 +129,11 @@ test('a long break in service medals counts only with strong play', () => {
   assert.ok(!paused(withMedals([], strong)));
   assert.equal(withMedals([2021, 2022, 2023, 2024, 2025], {}).at(-1).points, -10);
 });
+test('an outstanding match counts only on a new account that hides its data', () => {
+  const hidden = { created: null, hours: null, private: true };
+  const assessed = (steamid, steam, match) => assess({ steamid, ...player(steam, null), match }, NOW).verdict;
+  assert.equal(assessed(NEW_ID, hidden, { kd: 2.4, adr: 121 }), 'warn');
+  assert.equal(assessed(NEW_ID, hidden, { kd: 1.4, adr: 90 }), 'unknown');
+  assert.equal(assessed(OLD_ID, hidden, { kd: 2.4, adr: 121 }), 'unknown');
+  assert.notEqual(assessed(NEW_ID, { created: ago(200), hours: 700 }, { kd: 2.4, adr: 121 }), 'warn');
+});

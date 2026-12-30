@@ -48,6 +48,13 @@ scale, without the number.
 
 The comments are found by keywords among the last 100, if the player leaves them open. Good players are accused too, so the page shows them.
 
+### A whole match
+
+*Check my last match* on the start page asks for your SteamID once and checks all 10 players of your last match, with their K/D, ADR and
+headshots in it. *Check* next to a match in the Matches tab does the same for that match. It works after the match, when Leetify has it, and
+only for matches of a player who is on Leetify. The other players do not have to be there: this is the only data about someone without a
+rating. An outstanding match adds points only on an account under 2 years old that is private or hides its hours.
+
 ### Several players and history
 
 The page is in English and Russian: it starts in the language of the browser, and the button at the top switches it. *Share* sends the link to

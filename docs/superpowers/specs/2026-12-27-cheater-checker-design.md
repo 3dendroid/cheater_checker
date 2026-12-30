@@ -16,7 +16,7 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 ## Parts
 
 - `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws the player card,
-  `dashboard.js` the summary, `form.js` its charts by match, `tabs.js` the other tabs, `team.js` the table of several players, `history.js` the checked
+  `dashboard.js` the summary, `form.js` its charts by match, `tabs.js` the other tabs, `team.js` the table of several players, `match.js` the check of all players of a match, `history.js` the checked
   players in the browser's storage, `api.js` asks the worker, `ui.js` holds the shared elements, `i18n.js` picks the language
   and `ru.js` holds the Russian texts by the English ones.
 - `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
@@ -35,6 +35,7 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 - The age of an account without a public date comes from its number (`created.js`, a table of public profiles). An account
   under 2 years old that is private or hides its hours adds 30 points with strong play and 10 without; a private old account does not lower the score.
 - Two or more years without a service medal, ended this year or the last one, add 15 points with strong play, medals for 5 or more years take 10 away.
+- In the check of a whole match, a K/D of 2 and an ADR of 110 add 20 points to such a hiding account without a rating.
 - Other hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
 - If Steam or Faceit fails, the rest is still shown with a note.
 
