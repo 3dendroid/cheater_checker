@@ -11,7 +11,7 @@ The verdict is a rough estimate, not proof of cheating: a strong new account may
 
 | Tab | Data | Source |
 |---|---|---|
-| Summary | Score with its reasons, account, ranks, charts of K/D, aim, form by match, win rate, ADR, clutches, maps and weapons | Steam, Faceit, Leetify |
+| Summary | Score with its reasons, account, ranks, form in the last 10 matches, K/D, aim, win rate, ADR, clutches, maps and weapons | Steam, Faceit, Leetify |
 | Matches | Recent CS2 matches (Premier, Competitive, Wingman) and Faceit matches | Leetify, Faceit |
 | Compare | Aim, kills, trades and utility against the other players of the last 8 matches | Leetify |
 | Teammates | Recent teammates with their account age, hours, bans, ranks and play in the last matches together | Leetify, Steam, Faceit |

@@ -1,4 +1,4 @@
-import { charts, legend } from './form.js';
+import { form } from './form.js';
 import { estimateCreated } from './created.js';
 import { date, number, t, tError } from './i18n.js';
 import { leetifyPanels, rankImage, signed } from './leetify.js';
@@ -97,10 +97,8 @@ function matchesCard(leetify) {
 }
 
 function formCard(leetify) {
-  const shownCharts = charts(leetify?.recent_matches ?? []);
-  return shownCharts.length ? card('s12', t('Form by match'), t('Leetify, the big number is the average of the last 10'),
-    legend(),
-    el('div', { className: 'charts' }, ...shownCharts)) : null;
+  const parts = form(leetify?.recent_matches ?? []);
+  return parts ? card('s12', t('Form: the last 10 matches'), t('Leetify, compared with the older matches'), ...parts) : null;
 }
 
 function mapCards(faceit, stats) {

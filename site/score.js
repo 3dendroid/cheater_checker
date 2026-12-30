@@ -24,7 +24,7 @@ export const METRICS = {
 };
 export const LAST = 10;
 const MIN_OLDER = 20;
-const JUMP = 2.5; // standard errors, ordinary players stay under it
+export const JUMP = 2.5; // standard errors, ordinary players stay under it
 
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 /** 0 is a rating of an average match, but means "nothing measured" in the other metrics. */
@@ -40,7 +40,7 @@ export function trend(matches, key) {
   const spread = Math.sqrt(mean(older.map((value) => (value - before) ** 2)));
   const errors = ((last - before) * METRICS[key].better) / (spread / Math.sqrt(LAST));
   // One standard error is an ordinary difference between two sets of matches.
-  return { last, before, jump: errors >= JUMP, change: errors >= 1 ? 'better' : errors <= -1 ? 'worse' : 'same' };
+  return { last, before, errors, jump: errors >= JUMP, change: errors >= 1 ? 'better' : errors <= -1 ? 'worse' : 'same' };
 }
 
 /** Two or more whole years without a service medal that ended this year or the last one: the account was left, and maybe sold. */

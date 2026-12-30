@@ -16,7 +16,7 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
 ## Parts
 
 - `site/`: the page. `parse.js` reads the pasted text, `score.js` makes the verdict, `app.js` draws the player card,
-  `dashboard.js` the summary, `form.js` its charts by match, `tabs.js` the other tabs, `team.js` the table of several players, `match.js` the check of all players of a match, `history.js` the checked
+  `dashboard.js` the summary, `form.js` the last 10 matches against the older ones, `tabs.js` the other tabs, `team.js` the table of several players, `match.js` the check of all players of a match, `history.js` the checked
   players in the browser's storage, `api.js` asks the worker, `ui.js` holds the shared elements, `i18n.js` picks the language
   and `ru.js` holds the Russian texts by the English ones.
 - `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
