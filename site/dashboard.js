@@ -1,4 +1,4 @@
-import { charts } from './form.js';
+import { charts, legend } from './form.js';
 import { date, number, t, tError } from './i18n.js';
 import { leetifyPanels, rankImage, signed } from './leetify.js';
 import { MIN_MATCHES } from './score.js';
@@ -97,7 +97,8 @@ function matchesCard(leetify) {
 
 function formCard(leetify) {
   const shownCharts = charts(leetify?.recent_matches ?? []);
-  return shownCharts.length ? card('s12', t('Form by match'), t('Leetify, a dot is a match, the line is the average of 10, the last 10 are highlighted'),
+  return shownCharts.length ? card('s12', t('Form by match'), t('Leetify, the big number is the average of the last 10'),
+    legend(),
     el('div', { className: 'charts' }, ...shownCharts)) : null;
 }
 

@@ -37,7 +37,9 @@ export function trend(matches, key) {
   const last = mean(values.slice(0, LAST));
   const before = mean(older);
   const spread = Math.sqrt(mean(older.map((value) => (value - before) ** 2)));
-  return { last, before, jump: ((last - before) * METRICS[key].better) / (spread / Math.sqrt(LAST)) >= JUMP };
+  const errors = ((last - before) * METRICS[key].better) / (spread / Math.sqrt(LAST));
+  // One standard error is an ordinary difference between two sets of matches.
+  return { last, before, jump: errors >= JUMP, change: errors >= 1 ? 'better' : errors <= -1 ? 'worse' : 'same' };
 }
 
 /**
