@@ -3,7 +3,7 @@ import { compareView } from './compare.js';
 import { dashboard } from './dashboard.js';
 import { date, number, t, tError } from './i18n.js';
 import { competitiveRanks, credit, signed } from './leetify.js';
-import { age, avatar, el, mapImage, mapName, markTab, note, panel, picture, plural, row, tabBar, table } from './ui.js';
+import { accountAge, avatar, el, mapImage, mapName, markTab, note, panel, picture, plural, row, tabBar, table } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const count = (value) => (value === null || value === undefined ? '–' : number(value));
@@ -171,7 +171,7 @@ function teammatesView({ teammates, shared }, steamid) {
   const cards = teammates.map((mate) => {
     const ban = mate.vacBans ? t('VAC ban') : mate.gameBans ? t('Game ban') : '';
     const played = together(shared, steamid, mate.steamid);
-    const known = [[t('Steam account'), mate.created ? age(mate.created) : t('Hidden')], [t('Hours in CS2'), mate.hours ? count(mate.hours) : t('Hidden')]];
+    const known = [[t('Steam account'), accountAge(mate.created, mate.steamid)], [t('Hours in CS2'), mate.hours ? count(mate.hours) : t('Hidden')]];
     if (mate.level) known.push(['Faceit', t('Level {level}, {elo} ELO', { level: mate.level, elo: count(mate.elo) })]);
     if (mate.premier) known.push(['Premier', count(mate.premier)]);
     if (mate.aim !== null) known.push(['Aim', count(mate.aim)]);

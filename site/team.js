@@ -2,7 +2,7 @@ import { EVIDENCE, gather, known, loader, loadPlayer } from './api.js';
 import { remember } from './history.js';
 import { number, t, tError } from './i18n.js';
 import { assess } from './score.js';
-import { age, avatar, el, note, plural, row, table, VERDICTS } from './ui.js';
+import { accountAge, avatar, el, note, plural, row, table, VERDICTS } from './ui.js';
 
 const AT_ONCE = 3; // Faceit and Leetify refuse too many requests in a moment
 const shown = (value) => (value === null || value === undefined ? '–' : number(value));
@@ -24,7 +24,7 @@ export function teamView(ids) {
       el('td', { className: 'lead' }, el('span', { className: 'mate' }, ...avatar(steam?.avatar, 28),
         el('a', { href: `?player=${player.steamid}`, target: '_blank' }, steam?.name ?? faceit?.nickname ?? id))),
       el('td', { className: 'wide' }, el('b', { className: 'result' }, t(VERDICTS[verdict])), ...(main ? [el('br'), main.text] : []), ...(state ? [el('br'), el('small', {}, state)] : [])),
-      el('td', {}, steam?.created ? age(steam.created) : t('Hidden')),
+      el('td', {}, accountAge(steam?.created, player.steamid)),
       el('td', {}, steam?.hours ? shown(steam.hours) : t('Hidden')),
       el('td', {}, faceit?.level ? `${faceit.level}, K/D ${shown(faceit.kd)}` : '–'),
       el('td', {}, shown(leetify?.ranks?.premier)),

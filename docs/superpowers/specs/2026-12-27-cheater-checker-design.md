@@ -20,7 +20,7 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
   players in the browser's storage, `api.js` asks the worker, `ui.js` holds the shared elements, `i18n.js` picks the language
   and `ru.js` holds the Russian texts by the English ones.
 - `worker/index.js`: `GET /?id=<SteamID64 or custom URL name>`, returns the player's data, and with
-  `&view=matches|friends|stats|teammates|lobby|headshots|leetify|cs2matches` the data of a tab, loaded when it is first opened. One file, so that it can be
+  `&view=matches|friends|stats|teammates|lobby|headshots|medals|leetify|cs2matches` the data of a tab, loaded when it is first opened. One file, so that it can be
   pasted into the Cloudflare dashboard. `GET /?bans=<up to 100 SteamID64s>` returns only bans. It can only look up a player and only answers the page's own address.
 
 ## Rules
@@ -32,7 +32,10 @@ Denis wants to copy a SteamID, paste it into a web page and see at once whether 
   or 10 different people writing about cheats in the profile comments. Those give at least "Questionable".
 - 5 to 9 such people add 15 points, which an old account can outweigh.
 - A sudden improvement of the last 10 matches in two metrics adds 15 points, and an old account does not lower the score then.
-- Hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
+- The age of an account without a public date comes from its number (`created.js`, a table of public profiles). A private account under
+  2 years old adds 30 points with strong play and 10 without; a private old account does not lower the score.
+- Two or more years without a service medal add 15 points with strong play, medals for 5 or more years take 10 away.
+- Other hidden data is shown as "hidden" and gives no points. Too little data gives "Not enough data".
 - If Steam or Faceit fails, the rest is still shown with a note.
 
 The thresholds are the builder's estimates, not measured on real cheaters. They are all in `score.js`.

@@ -34,7 +34,7 @@ export function loader(steamid) {
 }
 
 /** What the score uses besides the player itself. */
-export const EVIDENCE = ['leetify', 'friends', 'mates'];
+export const EVIDENCE = ['leetify', 'friends', 'mates', 'medals'];
 
 /** Fills `answers` with what is still missing or failed: null when there is none, an Error when it failed. */
 export function gather(get, answers, needs, changed) {

@@ -309,6 +309,18 @@ async function headshots(env, steamid, from) {
   return Object.fromEntries(found.flat());
 }
 
+/**
+ * Medals, coins and badges in the CS2 inventory, null when it is hidden. A service medal cannot be sold, so it stays with its account.
+ * The text is searched, not parsed: an inventory is large and a free worker has little processor time.
+ */
+async function medals(env, steamid) {
+  const url = `https://steamcommunity.com/inventory/${steamid}/${CS2}/2?l=english&count=2000`;
+  const text = await orIf([401, 403], get('Steam inventory', url).then((response) => response.text()), null);
+  if (text === null) return null;
+  const names = new Set([...text.matchAll(/"market_hash_name":"([^"|]+ (?:Medal|Coin|Badge|Trophy))"/g)].map(([, name]) => name));
+  return { total: names.size, years: [...names].flatMap((name) => name.match(/^(\d{4}) Service Medal$/)?.[1] ?? []).map(Number).sort() };
+}
+
 /** Bans of up to 100 players by SteamID. */
 async function bans(env, steamids) {
   const { players } = await steam(env, 'ISteamUser/GetPlayerBans/v1', { steamids: steamids.join(',') });
@@ -316,7 +328,7 @@ async function bans(env, steamids) {
     { vacBans: ban.NumberOfVACBans, gameBans: ban.NumberOfGameBans, daysSinceLastBan: ban.DaysSinceLastBan }]));
 }
 
-const VIEWS = { matches, friends, stats, teammates, lobby, headshots };
+const VIEWS = { matches, friends, stats, teammates, lobby, headshots, medals };
 const LEETIFY_VIEWS = { leetify: '/v3/profile', cs2matches: '/v3/profile/matches' };
 
 async function lookUp(env, id) {

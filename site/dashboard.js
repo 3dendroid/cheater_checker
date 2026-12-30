@@ -1,8 +1,9 @@
 import { charts, legend } from './form.js';
+import { estimateCreated } from './created.js';
 import { date, number, t, tError } from './i18n.js';
 import { leetifyPanels, rankImage, signed } from './leetify.js';
 import { MIN_MATCHES } from './score.js';
-import { DAY, age, el, mapImage, mapName, note, picture, ring, tile, tip } from './ui.js';
+import { DAY, accountAge, age, el, mapImage, mapName, note, picture, ring, tile, tip } from './ui.js';
 import { WEAPONS, WEAPON_IMAGES } from './weapon-images.js';
 
 const has = (value) => value !== null && value !== undefined && !Number.isNaN(value);
@@ -61,13 +62,13 @@ function lines(title, source, entries, split = false) {
 const HIDDEN = t('Hidden');
 
 // The marks here and below use the thresholds of score.js.
-function accountCard({ steam, faceit }) {
+function accountCard({ steamid, steam, faceit }) {
   const tiles = [];
   if (steam) {
-    const days = steam.created ? (Date.now() - steam.created) / DAY : null;
+    const days = (Date.now() - (steam.created ?? estimateCreated(steamid))) / DAY;
     tiles.push(
-      tile(t('Steam account'), steam.created ? age(steam.created) : HIDDEN,
-        { note: steam.created ? date(steam.created) : '', mark: low(days, 365, 90, 'New') }),
+      tile(t('Steam account'), accountAge(steam.created, steamid),
+        { note: steam.created ? date(steam.created) : t('By the SteamID, the date is hidden'), mark: low(days, 365, 90, 'New') }),
       tile(t('Hours in CS2'), steam.hours === null ? HIDDEN : shown(steam.hours), { mark: low(steam.hours, 500, 200, 'Low') }),
       tile(t('Last 2 weeks'), steam.hours2w === null ? t('No data') : t('{count} h', { count: steam.hours2w })));
   }
@@ -168,7 +169,7 @@ export function dashboard({ steamid, steam, faceit, comments, errors }, answers 
 
   const loading = answers.leetify === undefined || answers.stats === undefined;
   const cards = [
-    steam || faceit ? accountCard({ steam, faceit }) : null,
+    steam || faceit ? accountCard({ steamid, steam, faceit }) : null,
     commentsCard(comments),
     !has(kd) ? null : card('s3', 'K/D', from(faceit?.kd), dial(shown(kd), share(kd, kd + 1), t('Kills against deaths'), t('{kd} kills for each death', { kd: shown(kd) }), 'versus'),
       ...tag(mark(faceit?.kd, 1.5, 1.8))),

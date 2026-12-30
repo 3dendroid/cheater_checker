@@ -35,6 +35,10 @@ From 0 (nothing suspicious) to 100 (very suspicious). From 30 it is questionable
 scale, without the number.
 
 - Strong play on Faceit, in Premier or by Leetify aim counts when the Steam account is new or has few hours.
+- Strong play on a private Steam account under 2 years old gives at least 30. Steam hides the date of a private account, so the page
+  estimates it from the SteamID, usually to within days: the numbers are handed out in order.
+- Service medals cannot be sold or moved, so they show the history of the account. Strong play after two or more years without one adds
+  points, medals for 5 or more years lower the score. They are seen only when the CS2 inventory is open.
 - Any VAC or game ban, a Faceit ban for cheating, or 10 different people writing about cheats in the profile comments
   gives at least 30, whatever the age of the account.
 - The last 10 matches are compared with the older ones: a sudden improvement in at least two of Leetify Rating, hits to the head,

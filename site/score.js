@@ -1,3 +1,4 @@
+import { estimateCreated } from './created.js';
 import { t } from './i18n.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -42,15 +43,23 @@ export function trend(matches, key) {
   return { last, before, jump: errors >= JUMP, change: errors >= 1 ? 'better' : errors <= -1 ? 'worse' : 'same' };
 }
 
+/** Two or more whole years without a service medal: the account was left, and maybe sold. `years` are sorted. */
+export function longBreak(years, now = Date.now()) {
+  const all = [...years, new Date(now).getUTCFullYear()];
+  const end = all.findLastIndex((year, i) => i && year - all[i - 1] > 2);
+  return end > 0 ? { from: all[end - 1], to: all[end] } : null;
+}
+
 /**
  * Verdict (ok, warn, bad or unknown), score 0-100 and the reasons with their points.
- * `leetify`, `friends` and `mates` (bans of recent teammates) come later than the rest and may be missing.
+ * `leetify`, `friends`, `mates` (bans of recent teammates) and `medals` come later than the rest and may be missing.
  */
-export function assess({ steam, faceit, comments, leetify, friends, mates }, now = Date.now()) {
+export function assess({ steamid, steam, faceit, comments, leetify, friends, mates, medals }, now = Date.now()) {
   const reasons = [];
   const add = (points, text) => reasons.push({ points, text });
 
-  const age = daysSince(steam?.created, now);
+  const age = daysSince(steam?.created ?? (steam && steamid ? estimateCreated(steamid, now) : null), now);
+  const hidden = steam?.private ?? false;
   const hours = steam?.hours ?? null;
   const stats = faceit?.matches >= MIN_MATCHES ? faceit : null;
   const profile = leetify?.total_matches >= MIN_MATCHES ? leetify : null;
@@ -70,6 +79,10 @@ export function assess({ steam, faceit, comments, leetify, friends, mates }, now
   if (under(age, 90)) add(5, t('Steam account is under 3 months old'));
   if (strong && under(age, 90)) add(25, t('Strong play on a brand new Steam account'));
   else if (strong && under(age, YEAR)) add(15, t('Strong play on a Steam account under a year old'));
+  if (hidden && under(age, 2 * YEAR)) {
+    if (strong) add(30, t('Strong play on a private Steam account under 2 years old'));
+    else add(10, t('Private Steam account under 2 years old'));
+  }
   if (strongOnFaceit && under(daysSince(faceit.created, now), 90)) add(10, t('Strong play on a new Faceit account'));
   const rank = stats?.level >= 8 ? 'High Faceit level' : atLeast(premier, HIGH_PREMIER) ? 'High Premier rating' : null;
   if (rank && under(hours, 200)) add(20, t(`${rank} with under {hours} hours in CS2`, { hours: 200 }));
@@ -80,6 +93,9 @@ export function assess({ steam, faceit, comments, leetify, friends, mates }, now
   if (atLeast(stats?.hs, 65)) add(5, t('Very high headshot percentage'));
   const reaction = profile?.stats?.reaction_time_ms;
   if (atLeast(aim, 95) || (reaction > 0 && reaction < 400)) add(10, t('Aim far above average on Leetify'));
+
+  const pause = medals && longBreak(medals.years, now);
+  if (pause && strong) add(15, t('Strong play after a break: no service medals between {from} and {to}', { from: String(pause.from), to: String(pause.to) }));
 
   const jumps = Object.keys(METRICS).filter((key) => trend(leetify?.recent_matches ?? [], key)?.jump);
   if (jumps.length >= 2) {
@@ -99,8 +115,9 @@ export function assess({ steam, faceit, comments, leetify, friends, mates }, now
 
   let trusted = false;
   if (!serious) {
-    if (atLeast(age, 5 * YEAR)) add(-15, t('Steam account is over 5 years old'));
+    if (!hidden && atLeast(age, 5 * YEAR)) add(-15, t('Steam account is over 5 years old'));
     if (atLeast(hours, 2000)) add(-20, t('Over 2,000 hours in CS2'));
+    if (medals?.years.length >= 5 && !pause) add(-10, t('Service medals for 5 or more years'));
     trusted = reasons.some((reason) => reason.points < 0);
   }
 

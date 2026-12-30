@@ -1,3 +1,4 @@
+import { estimateCreated } from './created.js';
 import { language, number, t } from './i18n.js';
 
 export const OLD_SERVER = 'The check server runs an old version. Paste worker/index.js into Cloudflare again.';
@@ -24,6 +25,9 @@ export function age(time) {
   if (days < 730) return plural(Math.floor(days / 30.44), 'month');
   return plural(Math.floor(days / 365.25), 'year');
 }
+
+/** Age of a Steam account, estimated when the player hides the date. */
+export const accountAge = (created, steamid) => (created ? age(created) : t('about {age}', { age: age(estimateCreated(steamid)) }));
 
 /** Exact numbers shown while the pointer is over the node. */
 export function tip(node, text) {

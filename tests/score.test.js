@@ -101,3 +101,25 @@ test('banned friends and teammates weigh little', () => {
   assert.equal(score({ friends: people(200, [10, 20, 30]) }), 0);
   assert.equal(score({ friends: null, mates: null }), 0);
 });
+
+const NEW_ID = '76561198660765728'; // number 700.5 million, August 2026
+const OLD_ID = '76561198161265728'; // number 201 million, 2014
+test('strong play on a private new account is suspicious, its age comes from the SteamID', () => {
+  const hidden = { created: null, hours: null, private: true };
+  const assessed = (steamid, stats) => assess({ steamid, ...player(hidden, stats) }, NOW);
+  assert.equal(assessed(NEW_ID, { kd: 1.5 }).verdict, 'warn');
+  assert.equal(assessed(NEW_ID, strong).verdict, 'bad');
+  assert.equal(assessed(NEW_ID, {}).verdict, 'ok'); // ordinary play
+  assert.equal(assessed(OLD_ID, { kd: 1.5 }).verdict, 'ok');
+  assert.ok(assessed(OLD_ID, {}).reasons.every((r) => r.points > 0)); // a private old account earns no trust
+});
+test('a long break in service medals counts only with strong play', () => {
+  const withMedals = (years, stats) => assess({ ...player({}, stats), medals: { total: 9, years } }, NOW).reasons;
+  const paused = (reasons) => reasons.some((r) => /break/.test(r.text));
+  assert.ok(paused(withMedals([2022, 2023], strong)));
+  assert.ok(paused(withMedals([2018, 2022, 2026], strong)));
+  assert.ok(!paused(withMedals([2022, 2023], {})));
+  assert.ok(!paused(withMedals([2024], strong)));
+  assert.ok(!paused(withMedals([], strong)));
+  assert.equal(withMedals([2021, 2022, 2023, 2024, 2025], {}).at(-1).points, -10);
+});

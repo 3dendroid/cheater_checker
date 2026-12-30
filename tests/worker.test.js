@@ -273,3 +273,12 @@ test('bans rejects other text and too many players', async () => {
   }
   assert.deepEqual((await banList(ID, 429)).data, { error: 'Steam: too many requests' });
 });
+
+test('finds medals in the inventory', async () => {
+  const names = ['2023 Service Medal', '2021 Service Medal', 'Paris 2023 Gold Coin', 'Loyalty Badge', 'Bravo Pin', 'Sticker | Lucky Coin', 'AK-47 | Slate (Field-Tested)'];
+  const inventory = (body) => call(ID, { '/inventory/': body }, ORIGIN, 'medals');
+  const { data } = await inventory({ descriptions: names.map((name) => ({ name, market_hash_name: name })) });
+  assert.deepEqual(data, { medals: { total: 4, years: [2021, 2023] } });
+  assert.deepEqual((await inventory(403)).data, { medals: null });
+  assert.match((await inventory(429)).data.error, /^Steam inventory: too many requests/);
+});

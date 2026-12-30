@@ -1,5 +1,6 @@
 import { EVIDENCE, gather, known, loader, loadPlayer } from './api.js';
 import { WORKER_URL } from './config.js';
+import { estimateCreated } from './created.js';
 import { ranksCard } from './dashboard.js';
 import { historyView, noteOf, remember, setNote } from './history.js';
 import { language, switchLanguage, t, tError } from './i18n.js';
@@ -48,7 +49,7 @@ function verdictCard({ steam, faceit, steamid }, { verdict, score, reasons }, lo
   const unknown = verdict === 'unknown';
   const player = el('header', { className: 'player' }, ...avatar(steam?.avatar, 76), el('div', {},
     el('h2', {}, steam?.name ?? faceit?.nickname ?? steamid),
-    el('p', {}, steam?.created ? t('Since {year}', { year: String(new Date(steam.created).getFullYear()) }) : t('Creation date hidden'))));
+    el('p', {}, steam?.created ? t('Since {year}', { year: String(new Date(steam.created).getFullYear()) }) : t('Since about {year}', { year: String(new Date(estimateCreated(steamid)).getFullYear()) }))));
 
   const card = el('div', { className: `verdict ${verdict}` }, player,
     el('p', { className: 'label' }, t(VERDICTS[verdict])),
@@ -61,7 +62,8 @@ function verdictCard({ steam, faceit, steamid }, { verdict, score, reasons }, lo
   return card;
 }
 
-function flagsCard({ steam, faceit, comments, errors }) {
+/** `medals` is undefined while it loads or after a failure, null when the inventory is hidden. */
+function flagsCard({ steam, faceit, comments, errors }, medals) {
   const none = t('None');
   const noData = t('No data');
   const flags = [];
@@ -72,6 +74,10 @@ function flagsCard({ steam, faceit, comments, errors }) {
     if (comments) flags.push([t('Accused by'), plural(comments.authors, 'person')]);
     else if (comments === null) flags.push([t('Comments'), errors.some((text) => text.startsWith('Steam comments')) ? noData : t('Closed')]);
     flags.push([t('Profile visibility'), steam.private ? t('Private') : t('Public')]);
+  }
+  if (medals !== undefined) {
+    flags.push([t('Medals and coins'), medals ? medals.total || none : t('Hidden')]);
+    if (medals?.years.length) flags.push([t('Service medals'), medals.years.join(', ')]);
   }
   if (faceit) flags.push([t('Faceit bans'), !faceit.bans ? noData : faceit.bans.map((ban) => ban.reason || t('no reason given')).join(', ') || none]);
   return flags.length ? [el('div', { className: 'part' }, el('h3', {}, t('Account flags')), rows(flags))] : [];
@@ -121,12 +127,12 @@ function render(player) {
   const card = el('div');
   const flags = el('div');
   const ranks = el('div', { className: 'part ranks' });
-  flags.append(...flagsCard(player));
 
   function drawSide() {
     const judged = assess({ ...player, ...known(answers) });
     remember(player, judged);
     card.replaceChildren(verdictCard(player, judged, EVIDENCE.some((need) => answers[need] === undefined)));
+    flags.replaceChildren(...flagsCard(player, known(answers).medals));
     ranks.replaceChildren(...ranksCard(faceit, known(answers).leetify));
   }
   drawSide();
